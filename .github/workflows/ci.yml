@@ -1,0 +1,21 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose build
+      - run: docker compose run --rm frontend-dev npm run lint
+      - run: docker compose run --rm backend npm run lint
+      - run: docker compose run --rm frontend-dev npm test
+      - run: docker compose run --rm backend npm test
+      - run: docker compose run --rm frontend-dev npm run format:check
+      - run: docker compose run --rm backend npm run format:check
+      - run: docker compose --profile e2e run --rm e2e

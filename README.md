@@ -1,0 +1,162 @@
+# fullstack-harness-starter
+
+Boilerplate Next.js + NestJS + PostgreSQL para testar harness/modelo com agentes.
+
+## Stack
+
+- Next.js 16 + React 19
+- NestJS 11
+- PostgreSQL 17
+- Prisma 7 (client, migrations, driver adapter `pg`)
+
+## Quickstart
+
+1. Clone o repositório e copie `.env.example` para `.env`
+2. Rode `docker compose up` — frontend (3000), backend (8000) e db (5432
+   exposto ao host para migrations/tooling do Prisma) sobem com healthchecks
+3. Configure as Variables `MODEL_*` no GitHub (seção "Roteamento de modelos")
+4. Rode `/setup-matt-pocock-skills` no OpenCode (cria `docs/agents/`)
+5. Rode `/grill-me` para preencher o `CONTEXT.md`
+6. Abra a primeira issue e aplique o label `ready-for-agent`
+7. Valide o circuito completo com a feature trivial (USAGE_GUIDE §7)
+
+O guia completo de uso do workflow é o `USAGE_GUIDE.md`.
+
+## Desenvolvimento local (fora do Docker)
+
+```bash
+cd contracts && npm install
+cd ../frontend && npm install --install-links
+cd ../backend && npm install --install-links
+```
+
+O `--install-links` copia os pacotes locais em vez de linkar (requisito do
+Turbopack) e o `contracts` se auto-compila no install (`prepare`, ADR 0004) —
+não há passo manual de build.
+
+## Testes e checagens
+
+O serviço `frontend` roda o server standalone em modo produção (imagem slim,
+sem toolchain). Os comandos de desenvolvimento (jest, eslint, prettier) rodam
+no serviço `frontend-dev`.
+
+```bash
+# Unit / smoke
+docker compose run --rm frontend-dev npm test
+docker compose run --rm backend npm test
+
+# Lint (erros) — formatação é papel do Prettier
+docker compose run --rm frontend-dev npm run lint
+docker compose run --rm backend npm run lint
+
+# Formatação
+docker compose run --rm frontend-dev npm run format:check
+docker compose run --rm backend npm run format:check
+
+# E2E (valida frontend standalone + backend integrados)
+docker compose --profile e2e run --rm e2e
+```
+
+O `ci.yml` roda a mesma suíte (build Docker + testes + lint + formatação +
+e2e) em push para `main` e em toda PR.
+
+## Estrutura
+
+- `frontend/` — Next.js (server standalone em produção; toolchain via `frontend-dev`)
+- `backend/` — NestJS (Prisma em `backend/prisma/`; client gerado em `backend/src/generated/`)
+- `contracts/` — schemas compartilhados (Zod), pacote local sempre compilado via `prepare`
+- `design-system/` — tokens e componentes visuais, pacote local consumido via `transpilePackages`
+- `e2e/` — testes end-to-end com Playwright
+- `.github/workflows/` — workflows do OpenCode e CI
+- `.opencode/skills/` — skills carregadas pelo OpenCode (processo e stack)
+- `docs/adr/` — decisões arquiteturais
+- `docs/harness-log.md` — registro de custo/sucesso por PR
+- `scripts/` — utilitários (ex: bootstrap de novo projeto)
+- `USAGE_GUIDE.md` — guia completo de uso do workflow
+
+## Workflow de agentes
+
+O ciclo de uma feature: issue + label `ready-for-agent` → spec automático que
+comenta na issue e **para** → `/aprovar` (humano) → implementação com TDD que
+abre PR → review automático de modelo diferente + CI → **merge manual**. O
+passo a passo detalhado, o setup de projeto novo e o troubleshooting estão no
+`USAGE_GUIDE.md`.
+
+Regras que o review cobra: mudança de shape começa em `contracts/`; nada
+visual fora de `design-system/`; decisão arquitetural vira ADR em `docs/adr/`;
+`CONTEXT.md` atualizado quando o domínio muda.
+
+## Skills instaladas
+
+As skills vivem em `.opencode/skills/` e são carregadas pelo OpenCode. O conjunto
+mínimo foi escolhido para cobrir o fluxo de trabalho com agentes e as stacks do
+boilerplate sem inflar o contexto.
+
+### Processo (Matt Pocock)
+
+- `grill-with-docs` — entrevista e modelagem de domínio com ADRs
+- `to-spec` — transformar conversa em spec
+- `to-tickets` — quebrar spec em tickets
+- `implement` — executar tickets com disciplina
+- `tdd` — red-green-refactor
+- `code-review` — review de qualidade
+
+### Stack técnica
+
+- `vercel-react-best-practices` — performance React/Next.js (oficial Vercel)
+- `vercel-composition-patterns` — padrões de componentes escaláveis (oficial Vercel)
+- `nestjs-best-practices` — arquitetura, DI, segurança e performance NestJS
+- `prisma-database-setup` — configuração Prisma com PostgreSQL (oficial Prisma)
+- `prisma-client-api` — queries, CRUD e transações com Prisma Client (oficial Prisma)
+
+Para instalar/atualizar, use `npx skills@latest add <source>`. Como o OpenCode lê
+skills de `.opencode/skills/`, skills instaladas em `.agents/skills/` pelo CLI
+universal devem ser movidas manualmente para `.opencode/skills/`.
+
+## Roteamento de modelos
+
+As variáveis abaixo devem ser configuradas em **GitHub Actions Variables**
+(`Settings → Secrets and variables → Actions → Variables`).
+
+A lógica de escolha importa mais do que o valor exato — o valor muda sempre
+que o OpenCode Go reprecificar.
+
+| Variável | Função | Lógica de escolha | Reavaliar quando |
+|---|---|---|---|
+| `MODEL_SPEC` | `/grill-me`, `/grill-with-docs`, `/to-spec` | Modelo mais forte disponível para entrevista e especificação | Sempre que o Go reprecificar |
+| `MODEL_IMPLEMENT` | `/to-tickets`, `/implement`, `/tdd` | Modelo com melhor equilíbrio entre coding e volume de saída | Se o workhorse atual subir muito de preço |
+| `MODEL_REVIEW` | `/code-review` | Modelo diferente do implement, especialista em tool-use/diff | Raramente muda |
+
+O roteamento acontece **nos workflows** de `.github/workflows/`, que recebem as
+variáveis via `${{ vars.MODEL_* }}` — trocar de modelo é alterar um valor no
+GitHub, sem mexer em YAML. Não existe roteamento de modelo por skill em sessões
+locais do OpenCode: na interação local, o modelo é o que você escolher na TUI
+(ver ADR 0003).
+
+## Persistência (Prisma)
+
+Stack fixa: Prisma 7 + PostgreSQL (ADR 0005). O schema nasce sem models e sem
+código runtime — `PrismaModule`/`PrismaService` nascem com o primeiro recurso
+que precisar de banco. Para criar o primeiro model:
+
+1. Edite `backend/prisma/schema.prisma` com o model desejado.
+2. Com o banco de pé (`docker compose up -d db`), rode a migration **do host**:
+   `cd backend && npm run prisma:migrate`. Os arquivos de migration precisam
+   persistir no checkout — nunca rode `prisma migrate` via `docker compose run`
+   (o container é efêmero e a migration se perde).
+3. Depois de cada mudança de schema, regenere o client:
+   `cd backend && npm run prisma:generate` (install também dispara sozinho).
+4. Crie o `PrismaService` com `PrismaClient` + adapter `PrismaPg`, seguindo as
+   skills `prisma-database-setup` e `prisma-client-api` (import do client:
+   `./generated/client` ou `../generated/client`, conforme a pasta do módulo).
+
+## Checklist de uso
+
+- [ ] `docker compose up` sobe frontend (standalone) + backend + db com healthchecks
+- [ ] Testes, lint e formatação passam em frontend e backend (comandos acima)
+- [ ] Teste E2E passa (`docker compose --profile e2e run --rm e2e`)
+- [ ] `CONTEXT.md` foi preenchido via `/grill-me`
+- [ ] `/setup-matt-pocock-skills` foi executado
+- [ ] Skills técnicas de Next.js, NestJS e Prisma estão em `.opencode/skills/`
+- [ ] Variables `MODEL_*` configuradas no GitHub (roteamento dos workflows)
+- [ ] Circuito GitHub validado com a feature trivial (USAGE_GUIDE §7)

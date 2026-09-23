@@ -1,0 +1,23 @@
+name: opencode-implement
+on:
+  issue_comment:
+    types: [created]
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  implement:
+    if: >-
+      github.event.issue.pull_request == null &&
+      contains(github.event.comment.body, '/aprovar') &&
+      contains(join(github.event.issue.labels.*.name, ','), 'ready-for-agent')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: sst/opencode/github@v1.18.32
+        with:
+          model: ${{ vars.MODEL_IMPLEMENT }}
+          prompt: |
+            Rode /to-tickets sobre o spec aprovado nesta issue, depois
+            /implement em cada ticket com TDD. Crie branch nova, commits
+            incrementais, abra PR ao final.

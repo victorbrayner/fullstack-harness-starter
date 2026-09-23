@@ -1,0 +1,21 @@
+name: opencode-spec
+on:
+  issues:
+    types: [labeled]
+permissions:
+  contents: write
+  issues: write
+jobs:
+  spec:
+    if: github.event.label.name == 'ready-for-agent'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: sst/opencode/github@v1.18.32
+        with:
+          model: ${{ vars.MODEL_SPEC }}
+          prompt: |
+            Rode /grill-me (ou /grill-with-docs se CONTEXT.md já estiver
+            preenchido) e depois /to-spec sobre esta issue. Não implemente
+            nada. Comente o spec final na issue e peça confirmação com
+            "/aprovar" antes de prosseguir.
