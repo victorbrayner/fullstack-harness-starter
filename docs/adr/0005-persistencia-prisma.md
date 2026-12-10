@@ -1,5 +1,8 @@
 # ADR 0005 — Persistência: Prisma + PostgreSQL como stack fixa
 
+> **Revisado pelo ADR 0008:** o `PrismaModule`/`PrismaService` e um model de
+> exemplo agora vêm no template. O restante desta decisão continua válido.
+
 ## Contexto
 
 O compose já sobe PostgreSQL 17 e as skills `prisma-database-setup` e

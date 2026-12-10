@@ -30,6 +30,8 @@ para validar isso no primeiro projeto originado do template.
 | Lint (dois apps) | `pnpm lint` | ✅ verde (eslint-config-next + typescript-eslint) |
 | Formatação (dois apps) | `pnpm format:check` | ✅ passa |
 | Install e build filtrados (como nos Dockerfiles) | `pnpm install --frozen-lockfile --filter <app>...` + `pnpm --filter <app>... run build` em cópia limpa | ✅ backend responde `/health`; standalone do frontend serve a página |
+| Testes unitários sem banco | `pnpm test` | ✅ backend (config, pipe Zod, health, notes) e frontend (cliente de API, lista) |
+| Imagem de produção do backend | `pnpm --filter backend deploy --prod` + `node dist/main` | ✅ sobe só com deps de produção; logs JSON; `/health` 503 sem banco |
 | Build Nest strict | `pnpm --filter backend build` com `strict: true` | ✅ sem erros; `dist/main.js` preservado |
 | Prisma generate sem `.env` | `npx prisma generate` | ✅ gera client em `src/generated` (ADR 0005) |
 | Prisma migrate path do host | `npx prisma migrate status` com `db` de pé | ✅ alcança o Postgres via `.env` da raiz |
@@ -115,9 +117,10 @@ cp .env.example .env
 ```bash
 docker compose up -d --build --wait
 docker compose run --rm frontend-dev pnpm test
-docker compose run --rm backend pnpm test
+docker compose run --rm backend-dev pnpm test
+docker compose run --rm backend-dev pnpm run test:e2e
 docker compose run --rm frontend-dev pnpm run lint
-docker compose run --rm backend pnpm run lint
+docker compose run --rm backend-dev pnpm run lint
 ```
 
 Se algo falhar aqui, **pare e corrija agora**. Toda a premissa do workflow é que
@@ -322,7 +325,7 @@ para o agente de implementação produzir código incoerente entre sessões.
    remova skills (ADR 0006); o mapa de qual skill usar em cada fase está no
    `AGENTS.md`. O skills CLI universal instala em `.agents/skills/` — mova para
    `.opencode/skills/` ou o OpenCode não carrega.
-6. **Mudança de schema Prisma nasce com migration.** `prisma migrate` roda
+6. **Mudança de schema Prisma nasce com migration.** `pnpm db:migrate` roda
    **do host** (nunca via `docker compose run` — o container é efêmero e a
    migration se perde), e o client se regenera no install.
 
@@ -356,6 +359,9 @@ permanente; os demais estão **corrigidos** e ficam aqui como histórico.
 | 20 | 🟡 | Prompt de review prometia uma "rodada de fix automática" inexistente | ✅ **Corrigido** — review só comenta; correção é humana |
 | 21 | 🟡 | Jobs de agente sem timeout, sem concurrency e falhando em silêncio | ✅ **Corrigido** — `timeout-minutes`, `concurrency` por issue/PR e aviso na issue com label `agent-failed` |
 | 22 | 🟡 | Merge possível sem CI verde | ✅ **Corrigido** — `scripts/protect-main.sh` + `CODEOWNERS` |
+| 24 | 🟡 | Node 20 fora de suporte; backend rodava com devDeps e como root | ✅ **Corrigido** — Node 24 LTS, `runner` só com deps de produção, usuário `node` (ADR 0008) |
+| 25 | 🟡 | Sem exemplo de front → contracts → back; Prisma sem wiring; `/health` não olhava o banco | ✅ **Corrigido** — recurso `notes` de ponta a ponta, `PrismaModule`, health com 503 (ADR 0008) |
+| 26 | 🟡 | Migrations não eram aplicadas no `docker compose up` | ✅ **Corrigido** — serviço `migrate` roda `prisma migrate deploy` antes do backend |
 | 16 | 🟗 | `prisma migrate` via `docker compose run` perde as migrations (container efêmero) | 🟗 **Conhecimento fixo** — migrate sempre do host (README §Persistência) |
 | 23 | 🟡 | Pacotes locais via `file:` + `--install-links` + `prepare` aninhado; 4 lockfiles; mudança no `contracts` exigia reinstalar os apps | ✅ **Corrigido** — pnpm workspaces + Turborepo, um lockfile, `contracts` em watch no `pnpm dev` (ADR 0007, substitui o 0004) |
 | 17 | 🟗 | Repositório do template sem histórico (`TEMPLATE_REPO` aponta para fork com history) | 🟗 **Conhecimento fixo** — `new-project.sh` clona e reseta o `.git` de propósito |
