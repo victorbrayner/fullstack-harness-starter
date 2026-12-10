@@ -26,8 +26,8 @@ sem justificar em ADR.
 - Skills ficam em `.opencode/skills/` para serem carregadas pelo OpenCode.
 - Roteamento de modelos vive nos workflows do GitHub (GitHub Actions Variables);
   sem roteamento local por skill (ADR 0003).
-- `contracts/` é sempre compilado (`dist/` gerado via `prepare`, nunca
-  versionado) (ADR 0004).
+- Monorepo com pnpm workspaces + Turborepo; `contracts/` compilado para `dist/`
+  (nunca versionado) pelo pipeline do Turborepo (ADR 0007, substitui o 0004).
 - Lint: ESLint (erros) + Prettier (estilo), com `eslint-config-prettier`
   eliminando conflitos entre os dois, nos dois apps.
 - TypeScript strict ativo em `frontend/` e `backend/`.

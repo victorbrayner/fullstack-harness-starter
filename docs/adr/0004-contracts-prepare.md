@@ -1,5 +1,8 @@
 # ADR 0004 — `contracts/` é sempre compilado via `prepare` auto-suficiente
 
+> **Substituído pelo ADR 0007** (pnpm workspaces + Turborepo). O `prepare` e o
+> `--install-links` descritos aqui não existem mais; o registro fica como histórico.
+
 ## Contexto
 
 `contracts/package.json` aponta o entrypoint para `./dist/index.js`, mas `dist/`

@@ -24,20 +24,34 @@ lá. Perguntas viram uma seção "Perguntas em aberto" no spec ou na PR.
    `design-system/components/`; cor e espaçamento saem de `tokens.ts`.
 3. **Decisão arquitetural vira ADR** em `docs/adr/` (template em `0001-template.md`).
 4. **`CONTEXT.md` atualizado na mesma PR** quando o domínio muda.
-5. **Schema Prisma muda com migration** gerada do host (`npm run prisma:migrate`
-   em `backend/`), nunca via `docker compose run`.
-6. **TDD:** todo comportamento novo ou bug corrigido tem teste que falhava antes.
-7. **Commits** no padrão Conventional Commits.
+5. **Schema Prisma muda com migration** gerada do host (`pnpm db:migrate` na
+   raiz), nunca via `docker compose run`.
+6. **Dependências só com pnpm**, a partir da raiz do workspace
+   (`pnpm --filter <pacote> add <dep>`). Nunca use `npm install` nem crie
+   `package-lock.json`.
+7. **TDD:** todo comportamento novo ou bug corrigido tem teste que falhava antes.
+8. **Commits** no padrão Conventional Commits.
 
 ## Verificação antes de abrir ou atualizar uma PR
 
+Na raiz, fora do Docker:
+
 ```bash
-docker compose run --rm frontend-dev npm run lint
-docker compose run --rm backend npm run lint
-docker compose run --rm frontend-dev npm test
-docker compose run --rm backend npm test
-docker compose run --rm frontend-dev npm run format:check
-docker compose run --rm backend npm run format:check
+pnpm install
+pnpm typecheck && pnpm lint && pnpm test && pnpm format:check
+```
+
+Ou pelos containers, como o CI:
+
+```bash
+docker compose run --rm frontend-dev pnpm run typecheck
+docker compose run --rm backend pnpm run typecheck
+docker compose run --rm frontend-dev pnpm run lint
+docker compose run --rm backend pnpm run lint
+docker compose run --rm frontend-dev pnpm test
+docker compose run --rm backend pnpm test
+docker compose run --rm frontend-dev pnpm run format:check
+docker compose run --rm backend pnpm run format:check
 ```
 
 ## Skills por fase
