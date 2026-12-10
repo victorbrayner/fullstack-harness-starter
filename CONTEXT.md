@@ -34,6 +34,9 @@ sem justificar em ADR.
 - Regras de fronteira do `AGENTS.md` verificadas pelo ESLint; pre-commit formata
   com Prettier; CI em jobs paralelos (`checks`, `api-e2e`, `e2e`) agregados no
   check `test` (ADR 0009).
+- Deploy: imagens `frontend`, `backend` e `backend-migrate` publicadas no GHCR
+  pelo `release.yml`; migration roda como job antes do backend e precisa ser
+  compatível com a versão anterior; provedor em aberto (ADR 0010).
 - Persistência: Prisma + PostgreSQL como stack fixa, com `PrismaModule` global
   já ligado e migrations aplicadas pelo serviço `migrate` do compose (ADRs 0005 e 0008).
 - Recurso de exemplo `notes` é o padrão de referência (contrato, validação com
