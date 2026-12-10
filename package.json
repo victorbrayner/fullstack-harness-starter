@@ -17,9 +17,16 @@
     "db:migrate": "pnpm --filter backend prisma:migrate",
     "db:studio": "pnpm --filter backend prisma:studio",
     "test:e2e": "turbo run test:e2e",
-    "db:deploy": "pnpm --filter backend prisma:deploy"
+    "db:deploy": "pnpm --filter backend prisma:deploy",
+    "prepare": "husky"
   },
   "devDependencies": {
+    "husky": "^9.1.7",
+    "lint-staged": "^17.7.0",
+    "prettier": "^3.3.3",
     "turbo": "^2.11.14"
+  },
+  "lint-staged": {
+    "*.{ts,tsx,js,mjs,cjs}": "prettier --write"
   }
 }
