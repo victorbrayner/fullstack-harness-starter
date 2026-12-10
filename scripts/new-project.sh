@@ -31,11 +31,11 @@ echo "→ Gerando .env a partir de .env.example..."
 cp .env.example .env
 
 echo "→ Subindo ambiente com Docker Compose..."
-docker compose up -d
+docker compose up -d --wait
 
 echo "→ Rodando smoke tests..."
-docker compose run --rm frontend-dev npm test
-docker compose run --rm backend npm test
+docker compose run --rm frontend-dev pnpm test
+docker compose run --rm backend pnpm test
 
 echo ""
 echo "Projeto '$PROJECT_NAME' criado, ambiente de pé e smoke tests verdes."
