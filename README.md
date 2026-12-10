@@ -54,6 +54,7 @@ Comandos da raiz (rodam em todos os pacotes, na ordem certa, com cache):
 | `pnpm lint` | ESLint nos apps |
 | `pnpm test` | testes unitários (sem banco) |
 | `pnpm test:e2e` | testes e2e de API do backend, contra o Postgres real |
+| `pnpm --filter frontend test:ui` | Playwright contra a stack já rodando (`BASE_URL`/`API_URL`) |
 | `pnpm format` / `pnpm format:check` | Prettier nos apps |
 | `pnpm db:migrate` | cria uma migration nova a partir do schema (desenvolvimento) |
 | `pnpm db:deploy` | aplica as migrations pendentes |
