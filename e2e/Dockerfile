@@ -1,15 +1,17 @@
-FROM mcr.microsoft.com/playwright:v1.62.1-jammy
+FROM mcr.microsoft.com/playwright:v1.65.2-jammy
+
+RUN npm install -g pnpm@12.28.0
 
 WORKDIR /app
 
-COPY contracts/ ./contracts/
-RUN cd contracts && npm install --install-links && npm run build
-
-COPY design-system/ ./design-system/
-COPY frontend/package*.json ./frontend/
-RUN cd frontend && npm install --install-links
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY contracts/package.json ./contracts/
+COPY design-system/package.json ./design-system/
+COPY backend/package.json ./backend/
+COPY frontend/package.json ./frontend/
+RUN pnpm install --frozen-lockfile --filter frontend...
 
 COPY frontend/ ./frontend/
 
 WORKDIR /app/frontend
-CMD ["npx", "playwright", "test"]
+CMD ["pnpm", "exec", "playwright", "test"]

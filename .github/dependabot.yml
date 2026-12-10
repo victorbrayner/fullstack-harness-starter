@@ -1,13 +1,8 @@
 version: 2
 updates:
+  # Workspace pnpm inteiro (frontend, backend, contracts, design-system).
   - package-ecosystem: npm
-    directory: /frontend
-    schedule:
-      interval: weekly
-    open-pull-requests-limit: 5
-
-  - package-ecosystem: npm
-    directory: /backend
+    directory: /
     schedule:
       interval: weekly
     open-pull-requests-limit: 5

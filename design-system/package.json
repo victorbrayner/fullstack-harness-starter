@@ -4,10 +4,15 @@
   "private": true,
   "main": "./index.ts",
   "types": "./index.ts",
-  "dependencies": {
-    "react": "^19.2.8"
-  },
   "devDependencies": {
-    "@types/react": "^19.2.8"
+    "@types/react": "^19.2.8",
+    "react": "^19.2.8",
+    "typescript": "^5.5.3"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "react": "^19.2.8"
   }
 }

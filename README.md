@@ -27,15 +27,29 @@ O guia completo de uso do workflow é o `USAGE_GUIDE.md`.
 
 ## Desenvolvimento local (fora do Docker)
 
+O repositório é um monorepo com **pnpm workspaces + Turborepo** (ADR 0007).
+Pré-requisitos: Node 20+ e pnpm (`npm install -g pnpm` ou `corepack enable`; a
+versão fica fixada no `packageManager` do `package.json` da raiz).
+
 ```bash
-cd contracts && npm install
-cd ../frontend && npm install --install-links
-cd ../backend && npm install --install-links
+pnpm install        # instala tudo e gera o client do Prisma
+pnpm dev            # contracts (watch) + frontend :3000 + backend :8000
 ```
 
-O `--install-links` copia os pacotes locais em vez de linkar (requisito do
-Turbopack) e o `contracts` se auto-compila no install (`prepare`, ADR 0004) —
-não há passo manual de build.
+Comandos da raiz (rodam em todos os pacotes, na ordem certa, com cache):
+
+| Comando | O que faz |
+|---|---|
+| `pnpm dev` | modo desenvolvimento com hot reload; mudanças no `contracts` recompilam sozinhas |
+| `pnpm build` | build de produção de todos os pacotes |
+| `pnpm typecheck` | `tsc --noEmit` em todos os pacotes |
+| `pnpm lint` | ESLint nos apps |
+| `pnpm test` | testes unitários e e2e de API |
+| `pnpm format` / `pnpm format:check` | Prettier nos apps |
+| `pnpm db:migrate` / `pnpm db:generate` / `pnpm db:studio` | Prisma (precisa do `db` de pé: `docker compose up -d db`) |
+
+Para um pacote só: `pnpm --filter backend test`. Para adicionar dependência:
+`pnpm --filter frontend add <pacote>`.
 
 ## Testes e checagens
 
@@ -44,30 +58,34 @@ sem toolchain). Os comandos de desenvolvimento (jest, eslint, prettier) rodam
 no serviço `frontend-dev`.
 
 ```bash
+# Typecheck
+docker compose run --rm frontend-dev pnpm run typecheck
+docker compose run --rm backend pnpm run typecheck
+
 # Unit / smoke
-docker compose run --rm frontend-dev npm test
-docker compose run --rm backend npm test
+docker compose run --rm frontend-dev pnpm test
+docker compose run --rm backend pnpm test
 
 # Lint (erros) — formatação é papel do Prettier
-docker compose run --rm frontend-dev npm run lint
-docker compose run --rm backend npm run lint
+docker compose run --rm frontend-dev pnpm run lint
+docker compose run --rm backend pnpm run lint
 
 # Formatação
-docker compose run --rm frontend-dev npm run format:check
-docker compose run --rm backend npm run format:check
+docker compose run --rm frontend-dev pnpm run format:check
+docker compose run --rm backend pnpm run format:check
 
 # E2E (valida frontend standalone + backend integrados)
 docker compose --profile e2e run --rm e2e
 ```
 
-O `ci.yml` roda a mesma suíte (build Docker + testes + lint + formatação +
-e2e) em push para `main` e em toda PR.
+O `ci.yml` roda a mesma suíte (build Docker + typecheck + testes + lint +
+formatação + e2e) em push para `main` e em toda PR.
 
 ## Estrutura
 
 - `frontend/` — Next.js (server standalone em produção; toolchain via `frontend-dev`)
 - `backend/` — NestJS (Prisma em `backend/prisma/`; client gerado em `backend/src/generated/`)
-- `contracts/` — schemas compartilhados (Zod), pacote local sempre compilado via `prepare`
+- `contracts/` — schemas compartilhados (Zod), pacote do workspace compilado para `dist/` (build/watch via Turborepo)
 - `design-system/` — tokens e componentes visuais, pacote local consumido via `transpilePackages`
 - `e2e/` — imagem Docker do Playwright (os testes ficam em `frontend/e2e/`)
 - `AGENTS.md` — regras para agentes e mapa de skills por fase
@@ -149,11 +167,11 @@ que precisar de banco. Para criar o primeiro model:
 
 1. Edite `backend/prisma/schema.prisma` com o model desejado.
 2. Com o banco de pé (`docker compose up -d db`), rode a migration **do host**:
-   `cd backend && npm run prisma:migrate`. Os arquivos de migration precisam
+   `pnpm db:migrate` na raiz. Os arquivos de migration precisam
    persistir no checkout — nunca rode `prisma migrate` via `docker compose run`
    (o container é efêmero e a migration se perde).
 3. Depois de cada mudança de schema, regenere o client:
-   `cd backend && npm run prisma:generate` (install também dispara sozinho).
+   `pnpm db:generate` na raiz (o `pnpm install` também dispara sozinho).
 4. Crie o `PrismaService` com `PrismaClient` + adapter `PrismaPg`, seguindo as
    skills `prisma-database-setup` e `prisma-client-api` (import do client:
    `./generated/client` ou `../generated/client`, conforme a pasta do módulo).
@@ -161,7 +179,7 @@ que precisar de banco. Para criar o primeiro model:
 ## Checklist de uso
 
 - [ ] `docker compose up` sobe frontend (standalone) + backend + db com healthchecks
-- [ ] Testes, lint e formatação passam em frontend e backend (comandos acima)
+- [ ] `pnpm install` e `pnpm typecheck && pnpm lint && pnpm test` passam na raiz
 - [ ] Teste E2E passa (`docker compose --profile e2e run --rm e2e`)
 - [ ] `CONTEXT.md` foi preenchido via `/grill-me`
 - [ ] `/setup-matt-pocock-skills` foi executado
