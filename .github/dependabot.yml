@@ -24,6 +24,10 @@ updates:
       # Os tipos acompanham o major do Node das imagens (troca manual).
       - dependency-name: '@types/node'
         update-types: [version-update:semver-major]
+      # Nest 12 é só ESM e o backend (com Jest) é CommonJS; o salto exige
+      # migrar os testes do backend e é feito à mão.
+      - dependency-name: '@nestjs/*'
+        update-types: [version-update:semver-major]
       # Casado com a imagem de e2e/Dockerfile; troca manual das duas juntas.
       - dependency-name: '@playwright/test'
 
