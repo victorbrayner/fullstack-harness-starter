@@ -48,6 +48,10 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # A action foi removida no OpenCode 2.x; as tags 1.x seguem funcionando.
+      - dependency-name: anomalyco/opencode/github
+        update-types: [version-update:semver-major]
     groups:
       actions-minor-and-patch:
         update-types: [minor, patch]
