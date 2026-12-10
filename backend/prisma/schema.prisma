@@ -6,3 +6,13 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+// Recurso de exemplo (ver contracts/src/notes.ts). Remova quando o primeiro
+// recurso real existir.
+model Note {
+  id        String   @id @default(uuid()) @db.Uuid
+  title     String   @db.VarChar(200)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("notes")
+}
