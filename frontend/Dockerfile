@@ -1,4 +1,4 @@
-FROM node:24-alpine AS builder
+FROM node:25-alpine AS builder
 
 RUN npm install -g pnpm@12.28.0
 
@@ -19,7 +19,7 @@ RUN pnpm --filter frontend... run build
 
 WORKDIR /app/frontend
 
-FROM node:24-alpine AS runner
+FROM node:25-alpine AS runner
 
 RUN apk add --no-cache wget
 
