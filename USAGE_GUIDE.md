@@ -367,6 +367,8 @@ permanente; os demais estão **corrigidos** e ficam aqui como histórico.
 | 27 | 🟡 | Regras do AGENTS.md dependiam só do julgamento do modelo de review | ✅ **Corrigido** — fronteiras verificadas pelo ESLint (ADR 0009) |
 | 28 | 🟡 | CI em série, sem cache; `contracts` e `design-system` sem lint nem testes | ✅ **Corrigido** — jobs paralelos com cache; lint e testes nos 5 pacotes (ADR 0009) |
 | 29 | 🔴 | Action do OpenCode publicava a sessão do agente em repositórios públicos (`share` ligado por padrão) | ✅ **Corrigido** — `share: false` nos 3 workflows; actions fixadas por SHA |
+| 30 | 🟡 | Sem caminho para produção: nenhuma imagem publicada, migrations sem momento definido no deploy | ✅ **Corrigido** — `release.yml` publica 3 imagens no GHCR; contrato e deploy de referência (ADR 0010) |
+| 31 | 🟡 | Dependabot propunha Node 25 (versão sem LTS) | ✅ **Corrigido** — majors do Node e do `@types/node` ignorados; troca de LTS é manual |
 | 16 | 🟗 | `prisma migrate` via `docker compose run` perde as migrations (container efêmero) | 🟗 **Conhecimento fixo** — migrate sempre do host (README §Persistência) |
 | 23 | 🟡 | Pacotes locais via `file:` + `--install-links` + `prepare` aninhado; 4 lockfiles; mudança no `contracts` exigia reinstalar os apps | ✅ **Corrigido** — pnpm workspaces + Turborepo, um lockfile, `contracts` em watch no `pnpm dev` (ADR 0007, substitui o 0004) |
 | 17 | 🟗 | Repositório do template sem histórico (`TEMPLATE_REPO` aponta para fork com history) | 🟗 **Conhecimento fixo** — `new-project.sh` clona e reseta o `.git` de propósito |

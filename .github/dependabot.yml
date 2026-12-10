@@ -6,6 +6,10 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    ignore:
+      # Os tipos acompanham o major do Node das imagens (troca manual).
+      - dependency-name: '@types/node'
+        update-types: [version-update:semver-major]
 
   # Imagens base dos Dockerfiles. A imagem do Playwright precisa acompanhar a
   # versão de @playwright/test no frontend: atualize as duas juntas.
@@ -13,9 +17,13 @@ updates:
     directories: [/backend, /frontend, /e2e]
     schedule:
       interval: weekly
+    ignore:
+      # Só versões LTS (pares) do Node; a troca de major é manual (ADR 0010).
+      - dependency-name: node
+        update-types: [version-update:semver-major]
 
   - package-ecosystem: docker-compose
-    directory: /
+    directories: [/, /deploy]
     schedule:
       interval: weekly
 

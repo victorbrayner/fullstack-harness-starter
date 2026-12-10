@@ -25,7 +25,9 @@ lá. Perguntas viram uma seção "Perguntas em aberto" no spec ou na PR.
 3. **Decisão arquitetural vira ADR** em `docs/adr/` (template em `0001-template.md`).
 4. **`CONTEXT.md` atualizado na mesma PR** quando o domínio muda.
 5. **Schema Prisma muda com migration** gerada do host (`pnpm db:migrate` na
-   raiz), nunca via `docker compose run`.
+   raiz), nunca via `docker compose run`. A migration precisa funcionar com a
+   versão anterior do backend (expandir/contrair, ADR 0010): remover ou
+   renomear coluna é feito em duas PRs, primeiro o código, depois o schema.
 6. **Dependências só com pnpm**, a partir da raiz do workspace
    (`pnpm --filter <pacote> add <dep>`). Nunca use `npm install` nem crie
    `package-lock.json`.

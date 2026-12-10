@@ -130,6 +130,7 @@ Outros portões:
 - `docs/adr/` — decisões arquiteturais
 - `docs/harness-log.md` — registro de custo/sucesso por PR
 - `scripts/` — utilitários (bootstrap de projeto novo, proteção da `main`)
+- `deploy/` — deploy de referência com as imagens publicadas (ADR 0010)
 - `USAGE_GUIDE.md` — guia completo de uso do workflow
 
 ## Workflow de agentes
@@ -228,6 +229,30 @@ humanos e agentes:
 
 Quando o primeiro recurso real existir, apague o exemplo (model + migration
 nova removendo a tabela, módulo, contrato, telas e testes).
+
+## Deploy
+
+O template não escolhe provedor; ele define o contrato (ADR 0010) e publica
+os artefatos. A cada push na `main` (e a cada tag `vX.Y.Z`), o
+`release.yml` publica no GHCR:
+
+| Imagem | Papel |
+|---|---|
+| `ghcr.io/<dono>/<repo>/backend-migrate` | aplica as migrations; roda até terminar, antes do backend |
+| `ghcr.io/<dono>/<repo>/backend` | API (`DATABASE_URL`, `CORS_ORIGIN`; healthcheck `/health`) |
+| `ghcr.io/<dono>/<repo>/frontend` | Next standalone (`API_URL`; healthcheck `/`) |
+
+Implante sempre por `sha-<commit>` ou por versão, para o rollback ser exato.
+Para um host único (VPS), use o `deploy/compose.prod.yml`:
+
+```bash
+cp deploy/.env.example deploy/.env   # preencha imagens, tag e segredos
+docker compose -f deploy/compose.prod.yml --env-file deploy/.env pull
+docker compose -f deploy/compose.prod.yml --env-file deploy/.env up -d --wait
+```
+
+Migrations precisam ser compatíveis com a versão anterior do backend
+(expandir/contrair), porque rodam antes dele e o rollback volta só o código.
 
 ## Checklist de uso
 

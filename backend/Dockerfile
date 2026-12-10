@@ -1,5 +1,5 @@
-# builder: toolchain completa. Também é a imagem dos serviços backend-dev
-# (testes, lint) e migrate (prisma migrate deploy) no compose.
+# builder: toolchain completa. Também é a imagem do serviço backend-dev
+# (testes, lint) no compose.
 FROM node:24-alpine AS builder
 
 RUN npm install -g pnpm@12.28.0
@@ -24,6 +24,12 @@ RUN pnpm --filter backend... run build
 RUN pnpm --filter backend deploy --prod --ignore-scripts /prod/backend
 
 WORKDIR /app/backend
+
+# migrate: aplica as migrations versionadas. Roda como job único, até o fim,
+# antes de cada nova versão do backend subir.
+FROM builder AS migrate
+WORKDIR /app/backend
+CMD ["pnpm", "run", "prisma:deploy"]
 
 # runner: só o necessário para executar, sem toolchain e sem root.
 FROM node:24-alpine AS runner
