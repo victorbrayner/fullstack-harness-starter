@@ -26,6 +26,7 @@ cd "$PROJECT_NAME"
 
 echo "→ Removendo histórico do template..."
 rm -rf .git
+git init -q
 
 echo "→ Gerando .env a partir de .env.example..."
 cp .env.example .env
@@ -38,10 +39,15 @@ docker compose run --rm frontend-dev pnpm test
 docker compose run --rm backend-dev pnpm test
 docker compose run --rm backend-dev pnpm run test:e2e
 
+echo "→ Criando commit inicial..."
+git add -A
+git commit -q -m "chore: bootstrap from fullstack-harness-starter"
+
 echo ""
 echo "Projeto '$PROJECT_NAME' criado, ambiente de pé e smoke tests verdes."
 echo "Próximos passos:"
 echo "  cd $PROJECT_NAME"
+echo "  pnpm install   # dependências locais e hook de pre-commit"
 echo "  # crie o repo remoto e configure as Variables MODEL_* (README)"
 echo "  # rode /setup-matt-pocock-skills e depois /grill-me no OpenCode"
 echo "  # valide o circuito: issue → ready-for-agent → /aprovar (USAGE_GUIDE §7)"
