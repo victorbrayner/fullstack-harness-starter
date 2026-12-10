@@ -1,6 +1,6 @@
 # builder: toolchain completa. Também é a imagem dos serviços backend-dev
 # (testes, lint) e migrate (prisma migrate deploy) no compose.
-FROM node:24-alpine AS builder
+FROM node:25-alpine AS builder
 
 RUN npm install -g pnpm@12.28.0
 
@@ -26,7 +26,7 @@ RUN pnpm --filter backend deploy --prod --ignore-scripts /prod/backend
 WORKDIR /app/backend
 
 # runner: só o necessário para executar, sem toolchain e sem root.
-FROM node:24-alpine AS runner
+FROM node:25-alpine AS runner
 
 RUN apk add --no-cache wget
 
