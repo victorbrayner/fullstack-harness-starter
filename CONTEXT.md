@@ -26,14 +26,17 @@ sem justificar em ADR.
 - Skills ficam em `.opencode/skills/` para serem carregadas pelo OpenCode.
 - Roteamento de modelos vive nos workflows do GitHub (GitHub Actions Variables);
   sem roteamento local por skill (ADR 0003).
-- `contracts/` é sempre compilado (`dist/` gerado via `prepare`, nunca
-  versionado) (ADR 0004).
+- Monorepo com pnpm workspaces + Turborepo; `contracts/` compilado para `dist/`
+  (nunca versionado) pelo pipeline do Turborepo (ADR 0007, substitui o 0004).
 - Lint: ESLint (erros) + Prettier (estilo), com `eslint-config-prettier`
   eliminando conflitos entre os dois, nos dois apps.
 - TypeScript strict ativo em `frontend/` e `backend/`.
-- Persistência: Prisma + PostgreSQL como stack fixa; o wiring runtime
-  (PrismaModule/PrismaService) nasce no primeiro recurso que precisar de
-  banco (ADR 0005).
+- Persistência: Prisma + PostgreSQL como stack fixa, com `PrismaModule` global
+  já ligado e migrations aplicadas pelo serviço `migrate` do compose (ADRs 0005 e 0008).
+- Recurso de exemplo `notes` é o padrão de referência (contrato, validação com
+  Zod, Prisma, cliente de API, server action, testes). Apagar quando houver
+  recurso real (ADR 0008).
+- Configuração do backend validada com Zod no boot (`backend/src/config/env.ts`).
 
 ## Fora de escopo (por agora)
 - [preenchido durante o projeto]

@@ -1,13 +1,25 @@
 version: 2
 updates:
+  # Workspace pnpm inteiro (frontend, backend, contracts, design-system).
   - package-ecosystem: npm
-    directory: /frontend
+    directory: /
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
 
-  - package-ecosystem: npm
-    directory: /backend
+  # Imagens base dos Dockerfiles. A imagem do Playwright precisa acompanhar a
+  # versão de @playwright/test no frontend: atualize as duas juntas.
+  - package-ecosystem: docker
+    directories: [/backend, /frontend, /e2e]
     schedule:
       interval: weekly
-    open-pull-requests-limit: 5
+
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

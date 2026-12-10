@@ -5,16 +5,18 @@ escala desenvolvidos com agentes de IA no fluxo **issue-to-PR**.
 
 ## Stack
 
+- Node 24 LTS, pnpm workspaces + Turborepo
 - Next.js 16 + React 19
-- NestJS 11
+- NestJS 11 (config validada com Zod, logs JSON em produção)
 - PostgreSQL 17
 - Prisma 7 (client, migrations, driver adapter `pg`)
 
 ## Quickstart
 
 1. Clone o repositório e copie `.env.example` para `.env`
-2. Rode `docker compose up` — frontend (3000), backend (8000) e db (5432
-   exposto ao host para migrations/tooling do Prisma) sobem com healthchecks
+2. Rode `docker compose up` — db (5432, exposto ao host para o tooling do
+   Prisma), migrations, backend (8000) e frontend (3000) sobem nessa ordem,
+   com healthchecks. Abra http://localhost:3000 para ver o exemplo de notas.
 3. Instale o GitHub App do OpenCode no repositório, configure o Secret
    `OPENCODE_API_KEY` e as Variables `MODEL_*` (USAGE_GUIDE §3.4)
 4. Rode `bash scripts/protect-main.sh` (CI obrigatório + aprovação na `main`,
@@ -27,47 +29,80 @@ O guia completo de uso do workflow é o `USAGE_GUIDE.md`.
 
 ## Desenvolvimento local (fora do Docker)
 
+O repositório é um monorepo com **pnpm workspaces + Turborepo** (ADR 0007).
+Pré-requisitos: Node 24+ e pnpm (`npm install -g pnpm` ou `corepack enable`; a
+versão fica fixada no `packageManager` do `package.json` da raiz).
+
 ```bash
-cd contracts && npm install
-cd ../frontend && npm install --install-links
-cd ../backend && npm install --install-links
+cp .env.example .env
+pnpm install                 # instala tudo e gera o client do Prisma
+docker compose up -d db      # só o Postgres
+pnpm db:deploy               # aplica as migrations
+pnpm dev                     # contracts (watch) + frontend :3000 + backend :8000
 ```
 
-O `--install-links` copia os pacotes locais em vez de linkar (requisito do
-Turbopack) e o `contracts` se auto-compila no install (`prepare`, ADR 0004) —
-não há passo manual de build.
+O backend valida as variáveis de ambiente no boot (`backend/src/config/env.ts`)
+e não sobe com configuração inválida.
+
+Comandos da raiz (rodam em todos os pacotes, na ordem certa, com cache):
+
+| Comando | O que faz |
+|---|---|
+| `pnpm dev` | modo desenvolvimento com hot reload; mudanças no `contracts` recompilam sozinhas |
+| `pnpm build` | build de produção de todos os pacotes |
+| `pnpm typecheck` | `tsc --noEmit` em todos os pacotes |
+| `pnpm lint` | ESLint nos apps |
+| `pnpm test` | testes unitários (sem banco) |
+| `pnpm test:e2e` | testes e2e de API do backend, contra o Postgres real |
+| `pnpm format` / `pnpm format:check` | Prettier nos apps |
+| `pnpm db:migrate` | cria uma migration nova a partir do schema (desenvolvimento) |
+| `pnpm db:deploy` | aplica as migrations pendentes |
+| `pnpm db:generate` / `pnpm db:studio` | regenera o client / abre o Prisma Studio |
+
+Os comandos `db:*` e o `test:e2e` precisam do banco de pé (`docker compose up -d db`).
+
+Para um pacote só: `pnpm --filter backend test`. Para adicionar dependência:
+`pnpm --filter frontend add <pacote>`.
 
 ## Testes e checagens
 
-O serviço `frontend` roda o server standalone em modo produção (imagem slim,
-sem toolchain). Os comandos de desenvolvimento (jest, eslint, prettier) rodam
-no serviço `frontend-dev`.
+Os serviços `frontend` e `backend` rodam as imagens de produção (sem toolchain,
+sem root). Os comandos de desenvolvimento (jest, eslint, prettier, tsc) rodam
+nos serviços `frontend-dev` e `backend-dev`; o `backend-dev` sobe o banco e
+aplica as migrations antes, então o `test:e2e` roda contra Postgres real.
 
 ```bash
-# Unit / smoke
-docker compose run --rm frontend-dev npm test
-docker compose run --rm backend npm test
+# Typecheck
+docker compose run --rm frontend-dev pnpm run typecheck
+docker compose run --rm backend-dev pnpm run typecheck
+
+# Unit
+docker compose run --rm frontend-dev pnpm test
+docker compose run --rm backend-dev pnpm test
+
+# E2E de API do backend (com Postgres)
+docker compose run --rm backend-dev pnpm run test:e2e
 
 # Lint (erros) — formatação é papel do Prettier
-docker compose run --rm frontend-dev npm run lint
-docker compose run --rm backend npm run lint
+docker compose run --rm frontend-dev pnpm run lint
+docker compose run --rm backend-dev pnpm run lint
 
 # Formatação
-docker compose run --rm frontend-dev npm run format:check
-docker compose run --rm backend npm run format:check
+docker compose run --rm frontend-dev pnpm run format:check
+docker compose run --rm backend-dev pnpm run format:check
 
-# E2E (valida frontend standalone + backend integrados)
+# E2E de interface (Playwright contra frontend + backend + banco)
 docker compose --profile e2e run --rm e2e
 ```
 
-O `ci.yml` roda a mesma suíte (build Docker + testes + lint + formatação +
-e2e) em push para `main` e em toda PR.
+O `ci.yml` roda a mesma suíte (build Docker + typecheck + testes + lint +
+formatação + e2e) em push para `main` e em toda PR.
 
 ## Estrutura
 
 - `frontend/` — Next.js (server standalone em produção; toolchain via `frontend-dev`)
-- `backend/` — NestJS (Prisma em `backend/prisma/`; client gerado em `backend/src/generated/`)
-- `contracts/` — schemas compartilhados (Zod), pacote local sempre compilado via `prepare`
+- `backend/` — NestJS (config em `src/config/`, Prisma em `src/prisma/` e `prisma/`; client gerado em `src/generated/`)
+- `contracts/` — schemas compartilhados (Zod), pacote do workspace compilado para `dist/` (build/watch via Turborepo)
 - `design-system/` — tokens e componentes visuais, pacote local consumido via `transpilePackages`
 - `e2e/` — imagem Docker do Playwright (os testes ficam em `frontend/e2e/`)
 - `AGENTS.md` — regras para agentes e mapa de skills por fase
@@ -143,25 +178,42 @@ locais do OpenCode: na interação local, o modelo é o que você escolher na TU
 
 ## Persistência (Prisma)
 
-Stack fixa: Prisma 7 + PostgreSQL (ADR 0005). O schema nasce sem models e sem
-código runtime — `PrismaModule`/`PrismaService` nascem com o primeiro recurso
-que precisar de banco. Para criar o primeiro model:
+Stack fixa: Prisma 7 + PostgreSQL (ADRs 0005 e 0008). O `PrismaModule` global
+já expõe o `PrismaService` (adapter `PrismaPg`), e o model `Note` é o recurso
+de exemplo. No compose, o serviço `migrate` aplica as migrations versionadas
+antes do backend subir. Para mudar o schema:
 
-1. Edite `backend/prisma/schema.prisma` com o model desejado.
-2. Com o banco de pé (`docker compose up -d db`), rode a migration **do host**:
-   `cd backend && npm run prisma:migrate`. Os arquivos de migration precisam
-   persistir no checkout — nunca rode `prisma migrate` via `docker compose run`
-   (o container é efêmero e a migration se perde).
-3. Depois de cada mudança de schema, regenere o client:
-   `cd backend && npm run prisma:generate` (install também dispara sozinho).
-4. Crie o `PrismaService` com `PrismaClient` + adapter `PrismaPg`, seguindo as
-   skills `prisma-database-setup` e `prisma-client-api` (import do client:
-   `./generated/client` ou `../generated/client`, conforme a pasta do módulo).
+1. Edite `backend/prisma/schema.prisma`.
+2. Com o banco de pé (`docker compose up -d db`), gere a migration **do host**:
+   `pnpm db:migrate` na raiz. Os arquivos de migration precisam persistir no
+   checkout — nunca rode `prisma migrate dev` via `docker compose run` (o
+   container é efêmero e a migration se perde).
+3. O client é regenerado pelo `db:migrate` e pelo `pnpm install`; se precisar,
+   rode `pnpm db:generate`.
+4. Injete o `PrismaService` no service do módulo, como em
+   `backend/src/notes/notes.service.ts`.
+
+## Recurso de exemplo (notas)
+
+O template traz um recurso completo que serve de **padrão de referência** para
+humanos e agentes:
+
+| Camada | Arquivo |
+|---|---|
+| Contrato | `contracts/src/notes.ts` (`NoteSchema`, `CreateNoteSchema`) |
+| Banco | `backend/prisma/schema.prisma` + `backend/prisma/migrations/` |
+| API | `backend/src/notes/` (controller com `ZodValidationPipe`, service com Prisma) |
+| Cliente | `frontend/src/lib/api.ts` (valida toda resposta com o contrato) |
+| Interface | `frontend/src/app/page.tsx`, `actions.ts` (server action), `components/Note*.tsx` |
+| Testes | unit em cada pacote, `backend/test/notes.e2e-spec.ts`, `frontend/e2e/smoke.spec.ts` |
+
+Quando o primeiro recurso real existir, apague o exemplo (model + migration
+nova removendo a tabela, módulo, contrato, telas e testes).
 
 ## Checklist de uso
 
 - [ ] `docker compose up` sobe frontend (standalone) + backend + db com healthchecks
-- [ ] Testes, lint e formatação passam em frontend e backend (comandos acima)
+- [ ] `pnpm install` e `pnpm typecheck && pnpm lint && pnpm test` passam na raiz
 - [ ] Teste E2E passa (`docker compose --profile e2e run --rm e2e`)
 - [ ] `CONTEXT.md` foi preenchido via `/grill-me`
 - [ ] `/setup-matt-pocock-skills` foi executado

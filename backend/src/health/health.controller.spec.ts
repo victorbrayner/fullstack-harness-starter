@@ -1,18 +1,28 @@
-import { Test, TestingModule } from '@nestjs/testing';
+import { ServiceUnavailableException } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import { PrismaService } from '../prisma/prisma.service';
 import { HealthController } from './health.controller';
 
 describe('HealthController', () => {
+  const prisma = { $queryRaw: jest.fn() };
   let controller: HealthController;
 
   beforeEach(async () => {
-    const module: TestingModule = await Test.createTestingModule({
+    prisma.$queryRaw.mockReset();
+    const moduleRef = await Test.createTestingModule({
       controllers: [HealthController],
+      providers: [{ provide: PrismaService, useValue: prisma }],
     }).compile();
-
-    controller = module.get<HealthController>(HealthController);
+    controller = moduleRef.get(HealthController);
   });
 
-  it('should return status ok on /health', () => {
-    expect(controller.check()).toEqual({ status: 'ok' });
+  it('returns ok when the database answers', async () => {
+    prisma.$queryRaw.mockResolvedValue([{ '?column?': 1 }]);
+    await expect(controller.check()).resolves.toEqual({ status: 'ok' });
+  });
+
+  it('returns 503 with status down when the database fails', async () => {
+    prisma.$queryRaw.mockRejectedValue(new Error('connection refused'));
+    await expect(controller.check()).rejects.toThrow(ServiceUnavailableException);
   });
 });

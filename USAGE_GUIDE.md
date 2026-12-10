@@ -23,14 +23,16 @@ para validar isso no primeiro projeto originado do template.
 
 | Validação | Comando | Resultado |
 |---|---|---|
-| Teste de smoke do frontend | `npm test` em `frontend/` | ✅ passa (jest + Testing Library) |
-| Testes do backend (unit + e2e) | `npm test` em `backend/` | ✅ 2 suites passam |
-| Lint frontend | `npm run lint` | ✅ verde (eslint-config-next + typescript-eslint) |
-| Lint backend | `npm run lint` | ✅ verde |
-| Formatação (dois lados) | `npm run format:check` | ✅ passa |
-| Build do pacote `contracts` | `npm run build` | ✅ compila (tsc) |
-| Install limpo do `contracts` | cópia sem `node_modules`/`dist` + `npm install --install-links` | ✅ `prepare` gera `dist` e ele vai junto na cópia (ADR 0004) |
-| Build Nest strict | `npm run build` com `strict: true` | ✅ sem erros; `dist/main.js` preservado |
+| Install do workspace | `pnpm install` na raiz | ✅ um lockfile; client do Prisma gerado no install (ADR 0007) |
+| Build de todos os pacotes | `pnpm build` | ✅ contracts → backend/frontend na ordem certa (Turborepo); Turbopack resolve os pacotes linkados |
+| Typecheck | `pnpm typecheck` | ✅ contracts, design-system, frontend e backend |
+| Testes (front + back unit + e2e de API) | `pnpm test` | ✅ passam |
+| Lint (dois apps) | `pnpm lint` | ✅ verde (eslint-config-next + typescript-eslint) |
+| Formatação (dois apps) | `pnpm format:check` | ✅ passa |
+| Install e build filtrados (como nos Dockerfiles) | `pnpm install --frozen-lockfile --filter <app>...` + `pnpm --filter <app>... run build` em cópia limpa | ✅ backend responde `/health`; standalone do frontend serve a página |
+| Testes unitários sem banco | `pnpm test` | ✅ backend (config, pipe Zod, health, notes) e frontend (cliente de API, lista) |
+| Imagem de produção do backend | `pnpm --filter backend deploy --prod` + `node dist/main` | ✅ sobe só com deps de produção; logs JSON; `/health` 503 sem banco |
+| Build Nest strict | `pnpm --filter backend build` com `strict: true` | ✅ sem erros; `dist/main.js` preservado |
 | Prisma generate sem `.env` | `npx prisma generate` | ✅ gera client em `src/generated` (ADR 0005) |
 | Prisma migrate path do host | `npx prisma migrate status` com `db` de pé | ✅ alcança o Postgres via `.env` da raiz |
 | Sintaxe do docker-compose | `docker compose config` | ✅ válido |
@@ -113,11 +115,12 @@ cp .env.example .env
 ### 3.2 Subir o ambiente e provar que está verde
 
 ```bash
-docker compose up -d --build
-docker compose run --rm frontend-dev npm test
-docker compose run --rm backend npm test
-docker compose run --rm frontend-dev npm run lint
-docker compose run --rm backend npm run lint
+docker compose up -d --build --wait
+docker compose run --rm frontend-dev pnpm test
+docker compose run --rm backend-dev pnpm test
+docker compose run --rm backend-dev pnpm run test:e2e
+docker compose run --rm frontend-dev pnpm run lint
+docker compose run --rm backend-dev pnpm run lint
 ```
 
 Se algo falhar aqui, **pare e corrija agora**. Toda a premissa do workflow é que
@@ -125,10 +128,9 @@ os testes de smoke dão sinal barato de "quebrou" para o agente. Um template que
 nasce vermelho produz PRs vermelhas.
 
 > **Duas convenções que evitam atrito:**
-> - Desenvolvimento local fora do Docker usa `npm install --install-links` nos
->   apps (copia em vez de symlink — requisito do Turbopack do Next 16). O
->   `contracts` se auto-compila no install (`prepare`, ADR 0004): não há passo
->   manual de build.
+> - Desenvolvimento local fora do Docker é pela raiz do monorepo:
+>   `pnpm install` e `pnpm dev` (ADR 0007). O `contracts` compila em modo watch
+>   junto com os apps; não há passo manual de build nem reinstalação.
 > - O serviço `frontend` é o runner slim do standalone (produção); a toolchain
 >   (jest/eslint/prettier) roda no `frontend-dev`. Comandos de desenvolvimento
 >   sempre citam `frontend-dev`.
@@ -306,7 +308,7 @@ sem ADR é o caminho mais rápido para o agente de review reprovar PRs — ou pi
 para o agente de implementação produzir código incoerente entre sessões.
 
 1. **Contrato primeiro.** Qualquer mudança de shape de API começa em
-   `contracts/` (schema Zod), é compilada com `npm run build`, e só então é
+   `contracts/` (schema Zod), é compilada pelo Turborepo (`pnpm dev` ou `pnpm build`), e só então é
    consumida por frontend e backend. Nunca defina o mesmo shape duas vezes nos
    dois lados.
 2. **Nada visual fora do design-system.** Componente novo vai para
@@ -323,7 +325,7 @@ para o agente de implementação produzir código incoerente entre sessões.
    remova skills (ADR 0006); o mapa de qual skill usar em cada fase está no
    `AGENTS.md`. O skills CLI universal instala em `.agents/skills/` — mova para
    `.opencode/skills/` ou o OpenCode não carrega.
-6. **Mudança de schema Prisma nasce com migration.** `prisma migrate` roda
+6. **Mudança de schema Prisma nasce com migration.** `pnpm db:migrate` roda
    **do host** (nunca via `docker compose run` — o container é efêmero e a
    migration se perde), e o client se regenera no install.
 
@@ -357,7 +359,11 @@ permanente; os demais estão **corrigidos** e ficam aqui como histórico.
 | 20 | 🟡 | Prompt de review prometia uma "rodada de fix automática" inexistente | ✅ **Corrigido** — review só comenta; correção é humana |
 | 21 | 🟡 | Jobs de agente sem timeout, sem concurrency e falhando em silêncio | ✅ **Corrigido** — `timeout-minutes`, `concurrency` por issue/PR e aviso na issue com label `agent-failed` |
 | 22 | 🟡 | Merge possível sem CI verde | ✅ **Corrigido** — `scripts/protect-main.sh` + `CODEOWNERS` |
+| 24 | 🟡 | Node 20 fora de suporte; backend rodava com devDeps e como root | ✅ **Corrigido** — Node 24 LTS, `runner` só com deps de produção, usuário `node` (ADR 0008) |
+| 25 | 🟡 | Sem exemplo de front → contracts → back; Prisma sem wiring; `/health` não olhava o banco | ✅ **Corrigido** — recurso `notes` de ponta a ponta, `PrismaModule`, health com 503 (ADR 0008) |
+| 26 | 🟡 | Migrations não eram aplicadas no `docker compose up` | ✅ **Corrigido** — serviço `migrate` roda `prisma migrate deploy` antes do backend |
 | 16 | 🟗 | `prisma migrate` via `docker compose run` perde as migrations (container efêmero) | 🟗 **Conhecimento fixo** — migrate sempre do host (README §Persistência) |
+| 23 | 🟡 | Pacotes locais via `file:` + `--install-links` + `prepare` aninhado; 4 lockfiles; mudança no `contracts` exigia reinstalar os apps | ✅ **Corrigido** — pnpm workspaces + Turborepo, um lockfile, `contracts` em watch no `pnpm dev` (ADR 0007, substitui o 0004) |
 | 17 | 🟗 | Repositório do template sem histórico (`TEMPLATE_REPO` aponta para fork com history) | 🟗 **Conhecimento fixo** — `new-project.sh` clona e reseta o `.git` de propósito |
 
 ---
@@ -397,12 +403,13 @@ agora do que depois de replicado em outros projetos.
 | Agente abre a PR, mas `ci` e `opencode-review` não rodam | PR criada com `GITHUB_TOKEN` (o GitHub não dispara workflows nesse caso) | Confirme a instalação do App do OpenCode (3.4a); como paliativo, feche e reabra a PR manualmente |
 | `/aprovar` comentado e nada acontece | Comentário não começa com `/aprovar`, autor não é mantenedor ou a issue não tem `ready-for-agent` | Ajuste e comente de novo |
 | Issue com label `agent-failed` | Execução de agente falhou ou estourou o tempo | Abra o link do log no comentário, corrija a causa e repita o passo |
-| `Can't resolve 'design-system'` no dev local | Pacote local linkado em vez de copiado | Apague `node_modules/design-system` e reinstale com `npm install --install-links` |
-| `contracts` não resolve após clone limpo | install local sem `--install-links` antigo | Reinstale os apps com `npm install --install-links` (o `prepare` recompila) |
-| Migration criada sumiu | `prisma migrate` rodou via `docker compose run` (container efêmero) | Rode do host (`cd backend && npm run prisma:migrate`) e reaplique |
+| `Cannot find module 'contracts'` (ou `dist` ausente) | `contracts` ainda não foi compilado | Rode pelos comandos da raiz (`pnpm dev`, `pnpm test`, `pnpm build`): o Turborepo compila o `contracts` antes |
+| `package-lock.json` apareceu ou deps sumiram | alguém rodou `npm install` num pacote | Apague o `package-lock.json` e os `node_modules` e rode `pnpm install` na raiz |
+| `Ignored build scripts` no install | dependência nova com script de build bloqueado pelo pnpm | Avalie a dependência e adicione-a em `allowBuilds` no `pnpm-workspace.yaml` |
+| Migration criada sumiu | `prisma migrate` rodou via `docker compose run` (container efêmero) | Rode do host (`pnpm db:migrate` na raiz) e reaplique |
 | `jest: not found` no `docker compose run frontend` | `frontend` é o runner slim sem toolchain | Use `frontend-dev` para comandos de dev |
 | Review nunca acontece na PR | PR em rascunho, ou aberta antes da correção do trigger | Marque como pronta para review ou reabra a PR |
-| Formatação diverge entre sessões de modelos diferentes | "Sotaque" de formatação de cada modelo | `npm run format` antes do push; lint+format no CI garantem o piso |
+| Formatação diverge entre sessões de modelos diferentes | "Sotaque" de formatação de cada modelo | `pnpm format` antes do push; lint+format no CI garantem o piso |
 
 ---
 

@@ -24,20 +24,56 @@ lá. Perguntas viram uma seção "Perguntas em aberto" no spec ou na PR.
    `design-system/components/`; cor e espaçamento saem de `tokens.ts`.
 3. **Decisão arquitetural vira ADR** em `docs/adr/` (template em `0001-template.md`).
 4. **`CONTEXT.md` atualizado na mesma PR** quando o domínio muda.
-5. **Schema Prisma muda com migration** gerada do host (`npm run prisma:migrate`
-   em `backend/`), nunca via `docker compose run`.
-6. **TDD:** todo comportamento novo ou bug corrigido tem teste que falhava antes.
-7. **Commits** no padrão Conventional Commits.
+5. **Schema Prisma muda com migration** gerada do host (`pnpm db:migrate` na
+   raiz), nunca via `docker compose run`.
+6. **Dependências só com pnpm**, a partir da raiz do workspace
+   (`pnpm --filter <pacote> add <dep>`). Nunca use `npm install` nem crie
+   `package-lock.json`.
+7. **TDD:** todo comportamento novo ou bug corrigido tem teste que falhava antes.
+8. **Commits** no padrão Conventional Commits.
+
+## Padrões de referência
+
+O recurso de exemplo **notas** mostra o caminho completo; copie a estrutura
+dele em vez de inventar um padrão novo:
+
+- **Contrato:** `contracts/src/notes.ts` — schemas Zod e tipos inferidos.
+- **Entrada da API:** `@Body(new ZodValidationPipe(Schema))` com o schema do
+  contrato (`backend/src/common/zod-validation.pipe.ts`). Não use
+  class-validator nem DTOs duplicados.
+- **Persistência:** service injeta `PrismaService` e converte a linha do banco
+  para o shape do contrato (`backend/src/notes/notes.service.ts`).
+- **Configuração:** variável nova entra no `EnvSchema`
+  (`backend/src/config/env.ts`) e no `.env.example`; injete com `@Inject(ENV)`.
+  Nunca leia `process.env` direto no código.
+- **Frontend:** dados do backend só via `frontend/src/lib/api.ts`, que valida a
+  resposta com o contrato. Mutações por server action
+  (`frontend/src/app/actions.ts`).
+- **Testes:** unit com dependências mockadas; e2e de API em `backend/test/`
+  contra Postgres real; fluxo de interface em `frontend/e2e/`.
 
 ## Verificação antes de abrir ou atualizar uma PR
 
+Na raiz, fora do Docker:
+
 ```bash
-docker compose run --rm frontend-dev npm run lint
-docker compose run --rm backend npm run lint
-docker compose run --rm frontend-dev npm test
-docker compose run --rm backend npm test
-docker compose run --rm frontend-dev npm run format:check
-docker compose run --rm backend npm run format:check
+pnpm install
+pnpm typecheck && pnpm lint && pnpm test && pnpm format:check
+pnpm test:e2e   # precisa do banco: docker compose up -d db && pnpm db:deploy
+```
+
+Ou pelos containers, como o CI:
+
+```bash
+docker compose run --rm frontend-dev pnpm run typecheck
+docker compose run --rm backend-dev pnpm run typecheck
+docker compose run --rm frontend-dev pnpm run lint
+docker compose run --rm backend-dev pnpm run lint
+docker compose run --rm frontend-dev pnpm test
+docker compose run --rm backend-dev pnpm test
+docker compose run --rm backend-dev pnpm run test:e2e
+docker compose run --rm frontend-dev pnpm run format:check
+docker compose run --rm backend-dev pnpm run format:check
 ```
 
 ## Skills por fase

@@ -1,0 +1,10 @@
+packages:
+  - contracts
+  - design-system
+  - frontend
+  - backend
+
+# Dependências autorizadas a rodar scripts de build no install (pnpm bloqueia por padrão).
+allowBuilds:
+  '@prisma/engines': true
+  prisma: true
