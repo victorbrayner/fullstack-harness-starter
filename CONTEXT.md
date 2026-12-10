@@ -17,7 +17,8 @@ Componentes e tokens em `design-system/`. Não crie cor/espaçamento novo
 sem justificar em ADR.
 
 ## Decisões já tomadas
-- Processo de agentes orquestrado pelas skills do Matt Pocock (`grill-with-docs`, `to-spec`, `to-tickets`, `implement`, `tdd`, `code-review`).
+- Fluxo issue-to-PR orquestrado pelas skills do Matt Pocock (`to-spec`, `to-tickets`, `implement`, `tdd`, `code-review`); entrevista de domínio (`grill-me`, `grill-with-docs`) só em sessões locais. Regras e mapa de skills por fase no `AGENTS.md`.
+- Pacote completo de skills mantido no formato original, sem edições locais (ADR 0006).
 - Skills técnicas instaladas para as stacks principais:
   - Next.js / React: `vercel-react-best-practices`, `vercel-composition-patterns`
   - NestJS: `nestjs-best-practices`

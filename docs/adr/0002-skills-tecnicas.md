@@ -1,5 +1,9 @@
 # ADR 0002 — Skills técnicas para Next.js, NestJS e Prisma
 
+> **Atualização:** a menção a um "conjunto mínimo" de skills foi substituída
+> pelo ADR 0006 (pacote completo, roteado por fase). A escolha das skills de
+> stack abaixo continua válida.
+
 ## Contexto
 
 O boilerplate usa Next.js no frontend, NestJS no backend e PostgreSQL como banco.

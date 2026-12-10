@@ -1,5 +1,10 @@
 # fullstack-harness-starter — Guia de Construção
 
+> **Documento histórico.** Este é o roteiro usado para construir o template e
+> não é atualizado. Os trechos de workflow e as escolhas descritas aqui podem
+> estar defasados: a fonte de verdade são os arquivos do repositório, o
+> `AGENTS.md`, o `USAGE_GUIDE.md` e os ADRs em `docs/adr/`.
+
 Guia de referência pra montar o boilerplate do zero a partir do OpenCode. Serve como checklist de execução, não como teoria — cada seção assume que você vai copiar/colar e adaptar.
 
 ---

@@ -1,0 +1,56 @@
+# AGENTS.md
+
+Regras para qualquer agente (local ou nos workflows do GitHub) que trabalhe
+neste repositório. Contexto de domínio em `CONTEXT.md`; decisões em `docs/adr/`.
+
+## Fluxo issue-to-PR
+
+1. Humano abre a issue (template Feature, Bug ou Chore) e aplica `ready-for-agent`.
+2. **Spec** (`opencode-spec.yml`): o agente escreve o spec, comenta na issue e para.
+3. Mantenedor comenta `/aprovar`.
+4. **Implementação** (`opencode-implement.yml`): tickets, TDD, branch e PR.
+5. **Review** (`opencode-review.yml`) com modelo diferente + `ci.yml` sem IA.
+6. Humano revisa e faz o merge. Merge automático não existe.
+
+Nos workflows não há humano para conversar: nunca use skills de entrevista
+lá. Perguntas viram uma seção "Perguntas em aberto" no spec ou na PR.
+
+## Regras do código
+
+1. **Contrato primeiro.** Mudança de shape de API começa em `contracts/`
+   (schema Zod) e só depois é consumida por frontend e backend. Nunca defina o
+   mesmo shape duas vezes.
+2. **Nada visual fora do design-system.** Componente novo nasce em
+   `design-system/components/`; cor e espaçamento saem de `tokens.ts`.
+3. **Decisão arquitetural vira ADR** em `docs/adr/` (template em `0001-template.md`).
+4. **`CONTEXT.md` atualizado na mesma PR** quando o domínio muda.
+5. **Schema Prisma muda com migration** gerada do host (`npm run prisma:migrate`
+   em `backend/`), nunca via `docker compose run`.
+6. **TDD:** todo comportamento novo ou bug corrigido tem teste que falhava antes.
+7. **Commits** no padrão Conventional Commits.
+
+## Verificação antes de abrir ou atualizar uma PR
+
+```bash
+docker compose run --rm frontend-dev npm run lint
+docker compose run --rm backend npm run lint
+docker compose run --rm frontend-dev npm test
+docker compose run --rm backend npm test
+docker compose run --rm frontend-dev npm run format:check
+docker compose run --rm backend npm run format:check
+```
+
+## Skills por fase
+
+As skills em `.opencode/skills/` são mantidas no formato original (ADR 0006).
+Nem todas servem para o fluxo automatizado; use este mapa.
+
+| Fase | Skills |
+|---|---|
+| Spec (CI) | `to-spec` |
+| Implementação (CI) | `to-tickets`, `implement`, `tdd`; `diagnosing-bugs` em issues de bug; `resolving-merge-conflicts` se houver conflito |
+| Review (CI) | `code-review` |
+| Stack (implementação e review) | `vercel-react-best-practices`, `vercel-composition-patterns`, `nestjs-best-practices`, `prisma-database-setup`, `prisma-client-api` |
+| Sessões locais e interativas (nunca no CI) | `grill-me`, `grill-with-docs`, `grilling`, `domain-modeling`, `setup-matt-pocock-skills`, `triage`, `to-questionnaire`, `handoff`, `claude-handoff`, `wait-what`, `ask-matt`, `teach`, `wayfinder`, `loop-me`, `wizard`, `research`, `prototype` |
+| Engenharia sob demanda (local, quando pedido) | `codebase-design`, `improve-codebase-architecture`, `setup-pre-commit`, `setup-ts-deep-modules`, `git-guardrails-claude-code` |
+| Fora do escopo deste stack (não acionar) | `migrate-to-shoehorn`, `scaffold-exercises`, `writing-beats`, `writing-fragments`, `writing-shape`, `writing-for-agents` |
