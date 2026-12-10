@@ -32,6 +32,8 @@ para validar isso no primeiro projeto originado do template.
 | Install e build filtrados (como nos Dockerfiles) | `pnpm install --frozen-lockfile --filter <app>...` + `pnpm --filter <app>... run build` em cópia limpa | ✅ backend responde `/health`; standalone do frontend serve a página |
 | Testes unitários sem banco | `pnpm test` | ✅ backend (config, pipe Zod, health, notes) e frontend (cliente de API, lista) |
 | Imagem de produção do backend | `pnpm --filter backend deploy --prod` + `node dist/main` | ✅ sobe só com deps de produção; logs JSON; `/health` 503 sem banco |
+| Regras de fronteira no ESLint | arquivos com violações de propósito + `pnpm lint` | ✅ as 6 violações barradas com mensagem; código atual limpo |
+| Hook de pre-commit | arquivo mal formatado staged + hook | ✅ formatado com a config do próprio pacote |
 | Build Nest strict | `pnpm --filter backend build` com `strict: true` | ✅ sem erros; `dist/main.js` preservado |
 | Prisma generate sem `.env` | `npx prisma generate` | ✅ gera client em `src/generated` (ADR 0005) |
 | Prisma migrate path do host | `npx prisma migrate status` com `db` de pé | ✅ alcança o Postgres via `.env` da raiz |
@@ -362,6 +364,9 @@ permanente; os demais estão **corrigidos** e ficam aqui como histórico.
 | 24 | 🟡 | Node 20 fora de suporte; backend rodava com devDeps e como root | ✅ **Corrigido** — Node 24 LTS, `runner` só com deps de produção, usuário `node` (ADR 0008) |
 | 25 | 🟡 | Sem exemplo de front → contracts → back; Prisma sem wiring; `/health` não olhava o banco | ✅ **Corrigido** — recurso `notes` de ponta a ponta, `PrismaModule`, health com 503 (ADR 0008) |
 | 26 | 🟡 | Migrations não eram aplicadas no `docker compose up` | ✅ **Corrigido** — serviço `migrate` roda `prisma migrate deploy` antes do backend |
+| 27 | 🟡 | Regras do AGENTS.md dependiam só do julgamento do modelo de review | ✅ **Corrigido** — fronteiras verificadas pelo ESLint (ADR 0009) |
+| 28 | 🟡 | CI em série, sem cache; `contracts` e `design-system` sem lint nem testes | ✅ **Corrigido** — jobs paralelos com cache; lint e testes nos 5 pacotes (ADR 0009) |
+| 29 | 🔴 | Action do OpenCode publicava a sessão do agente em repositórios públicos (`share` ligado por padrão) | ✅ **Corrigido** — `share: false` nos 3 workflows; actions fixadas por SHA |
 | 16 | 🟗 | `prisma migrate` via `docker compose run` perde as migrations (container efêmero) | 🟗 **Conhecimento fixo** — migrate sempre do host (README §Persistência) |
 | 23 | 🟡 | Pacotes locais via `file:` + `--install-links` + `prepare` aninhado; 4 lockfiles; mudança no `contracts` exigia reinstalar os apps | ✅ **Corrigido** — pnpm workspaces + Turborepo, um lockfile, `contracts` em watch no `pnpm dev` (ADR 0007, substitui o 0004) |
 | 17 | 🟗 | Repositório do template sem histórico (`TEMPLATE_REPO` aponta para fork com history) | 🟗 **Conhecimento fixo** — `new-project.sh` clona e reseta o `.git` de propósito |
@@ -409,7 +414,10 @@ agora do que depois de replicado em outros projetos.
 | Migration criada sumiu | `prisma migrate` rodou via `docker compose run` (container efêmero) | Rode do host (`pnpm db:migrate` na raiz) e reaplique |
 | `jest: not found` no `docker compose run frontend` | `frontend` é o runner slim sem toolchain | Use `frontend-dev` para comandos de dev |
 | Review nunca acontece na PR | PR em rascunho, ou aberta antes da correção do trigger | Marque como pronta para review ou reabra a PR |
-| Formatação diverge entre sessões de modelos diferentes | "Sotaque" de formatação de cada modelo | `pnpm format` antes do push; lint+format no CI garantem o piso |
+| Formatação diverge entre sessões de modelos diferentes | "Sotaque" de formatação de cada modelo | O pre-commit formata os arquivos staged; `pnpm format` resolve o resto; o CI garante o piso |
+| Hook de pre-commit não roda | `pnpm install` não foi executado no clone (é ele que instala o hook) | Rode `pnpm install` na raiz |
+| `pnpm lint` acusa `no-restricted-*` | Código cruzou uma fronteira do `AGENTS.md` | Siga a mensagem da regra (ex.: use o `EnvSchema`, o `PrismaService` ou o `src/lib/api.ts`) |
+| Teste no CI não enxerga uma variável de ambiente | Turborepo em modo estrito filtra variáveis não declaradas | Adicione a variável em `globalPassThroughEnv` no `turbo.json` |
 
 ---
 

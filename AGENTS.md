@@ -52,9 +52,17 @@ dele em vez de inventar um padrão novo:
 - **Testes:** unit com dependências mockadas; e2e de API em `backend/test/`
   contra Postgres real; fluxo de interface em `frontend/e2e/`.
 
+Parte dessas regras é verificada pelo ESLint e quebra o `pnpm lint` (ADR 0009):
+`process.env` fora de `backend/src/config/`, import do client gerado do Prisma
+fora de `backend/src/prisma/`, `class-validator`, `fetch` fora de
+`frontend/src/lib/api.ts`, prop `style` no frontend e import de código do
+backend ou do Prisma no frontend. Se uma regra atrapalhar um caso legítimo,
+proponha a mudança na regra com justificativa; não desligue com
+`eslint-disable`.
+
 ## Verificação antes de abrir ou atualizar uma PR
 
-Na raiz, fora do Docker:
+Na raiz, a mesma suíte que o CI roda:
 
 ```bash
 pnpm install
@@ -62,7 +70,10 @@ pnpm typecheck && pnpm lint && pnpm test && pnpm format:check
 pnpm test:e2e   # precisa do banco: docker compose up -d db && pnpm db:deploy
 ```
 
-Ou pelos containers, como o CI:
+O hook de pre-commit formata os arquivos staged com o Prettier; não o pule
+com `--no-verify`.
+
+Alternativa pelos containers (sem Node/pnpm no host):
 
 ```bash
 docker compose run --rm frontend-dev pnpm run typecheck
