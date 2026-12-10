@@ -3,19 +3,40 @@ on:
   issues:
     types: [labeled]
 permissions:
-  contents: write
+  id-token: write
+  contents: read
   issues: write
+concurrency:
+  group: opencode-spec-${{ github.event.issue.number }}
+  cancel-in-progress: true
 jobs:
   spec:
     if: github.event.label.name == 'ready-for-agent'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: sst/opencode/github@v1.18.32
+        env:
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
         with:
           model: ${{ vars.MODEL_SPEC }}
           prompt: |
-            Rode /grill-me (ou /grill-with-docs se CONTEXT.md já estiver
-            preenchido) e depois /to-spec sobre esta issue. Não implemente
-            nada. Comente o spec final na issue e peça confirmação com
-            "/aprovar" antes de prosseguir.
+            Você está na fase de SPEC do fluxo issue-to-PR (ver AGENTS.md).
+            Use a skill /to-spec sobre esta issue, considerando CONTEXT.md,
+            docs/adr/ e o código atual. Não há humano disponível para
+            entrevista nesta execução: não use /grill-me nem /grill-with-docs.
+            Se houver ambiguidade que bloqueie o spec, liste as perguntas
+            abertas numa seção "Perguntas em aberto" do próprio spec.
+            Não implemente nada e não crie branches.
+            Comente o spec final nesta issue e termine pedindo que um
+            mantenedor responda com "/aprovar" para iniciar a implementação.
+      - name: Report failure on the issue
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh label create agent-failed --color B60205 --description "Execução de agente falhou" --force
+          gh issue edit ${{ github.event.issue.number }} --add-label agent-failed
+          gh issue comment ${{ github.event.issue.number }} --body "⚠️ A fase de spec falhou. Veja o log: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}. Para tentar de novo, remova e reaplique o label \`ready-for-agent\`."
