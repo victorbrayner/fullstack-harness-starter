@@ -1,8 +1,10 @@
 generator client {
-  provider     = "prisma-client"
-  output       = "../src/generated"
-  // Explícito: no Docker o generate roda antes do tsconfig existir na imagem.
-  moduleFormat = "cjs"
+  provider            = "prisma-client"
+  output              = "../src/generated"
+  // Explícitos: no Docker o generate roda antes do tsconfig existir na imagem,
+  // e sem ele o Prisma infere ESM e imports com extensão .ts.
+  moduleFormat        = "cjs"
+  importFileExtension = ""
 }
 
 datasource db {
