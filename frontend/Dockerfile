@@ -1,4 +1,4 @@
-FROM node:20-alpine AS builder
+FROM node:24-alpine AS builder
 
 RUN npm install -g pnpm@12.28.0
 
@@ -19,7 +19,7 @@ RUN pnpm --filter frontend... run build
 
 WORKDIR /app/frontend
 
-FROM node:20-alpine AS runner
+FROM node:24-alpine AS runner
 
 RUN apk add --no-cache wget
 
@@ -30,8 +30,10 @@ ENV HOSTNAME=0.0.0.0
 ENV PORT=3000
 
 # No monorepo, o standalone espelha a árvore do workspace (server em frontend/).
-COPY --from=builder /app/frontend/.next/standalone ./
-COPY --from=builder /app/frontend/.next/static ./frontend/.next/static
+COPY --from=builder --chown=node:node /app/frontend/.next/standalone ./
+COPY --from=builder --chown=node:node /app/frontend/.next/static ./frontend/.next/static
+
+USER node
 
 EXPOSE 3000
 
