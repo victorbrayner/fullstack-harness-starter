@@ -64,13 +64,15 @@ HUMANO                          GITHUB ACTIONS (OpenCode)
 ──────                          ─────────────────────────
 1. Abre issue (template
    "Feature") e aplica o
-   label `ready-for-agent` ──►  opencode-spec: /grill-me + /to-spec
+   label `ready-for-agent` ──►  opencode-spec: /to-spec
                                 comenta o spec na issue e PARA
 2. Lê o spec, comenta
-   `/aprovar` ───────────────►  opencode-implement: /to-tickets +
+   `/aprovar` (só
+   mantenedores) ────────────►  opencode-implement: /to-tickets +
                                 /implement (TDD), abre PR
 3. (aguarda) ◄────────────────  opencode-review: /code-review na PR,
-                                comenta inline ou aprova com "lgtm"
+                                comenta inline e resume com "lgtm"
+                                ou "changes requested"
    (paralelo)                   ci: testes + lint + format + e2e, sem IA
 4. Revisa a PR e faz
    MERGE MANUAL
@@ -137,18 +139,50 @@ nasce vermelho produz PRs vermelhas.
 gh repo create meu-projeto --private --source=. --push
 ```
 
-### 3.4 Configurar as Variables de modelo no GitHub
+### 3.4 Conectar o OpenCode ao repositório
 
-Em `Settings → Secrets and variables → Actions → Variables` do repo novo:
+**a) Instale o GitHub App do OpenCode** no repositório (rodar `opencode github
+install` na pasta do projeto guia a instalação). Os workflows pedem
+`id-token: write` para trocar o token OIDC pelo token do App. Isso importa:
+a PR aberta pelo agente precisa ser criada pelo **App**, não pelo
+`GITHUB_TOKEN`. O GitHub não dispara workflows de `pull_request` para PRs
+criadas com o `GITHUB_TOKEN`, e nesse caso o `ci` e o `opencode-review`
+simplesmente não rodariam.
+
+**b) Configure o Secret do provedor** em `Settings → Secrets and variables →
+Actions → Secrets`:
+
+| Secret | Papel |
+|---|---|
+| `OPENCODE_API_KEY` | chave do OpenCode Zen/Go, usada pelos 3 workflows de agente |
+
+Se usar outro provedor (Anthropic, OpenAI etc.), troque o nome da variável no
+bloco `env:` dos 3 workflows pelo que o provedor exige (por exemplo,
+`ANTHROPIC_API_KEY`) e crie o Secret correspondente.
+
+**c) Configure as Variables de modelo** em `Settings → Secrets and variables →
+Actions → Variables`:
 
 | Variable | Papel | Lógica de escolha |
 |---|---|---|
-| `MODEL_SPEC` | grill + spec | o modelo mais forte que você tem disponível |
+| `MODEL_SPEC` | spec | o modelo mais forte que você tem disponível |
 | `MODEL_IMPLEMENT` | tickets + implement + tdd | melhor equilíbrio coding/volume |
 | `MODEL_REVIEW` | code-review | modelo **diferente** do implement, bom em diff/tool-use |
 
 Sem essas três, os workflows rodam com modelo vazio e falham. A lógica de
 escolha importa mais que o valor — revise quando o provedor reprecificar.
+
+**d) Proteja a `main` e crie os labels do fluxo:**
+
+```bash
+bash scripts/protect-main.sh
+```
+
+O script exige o check `test` (do `ci.yml`) verde e 1 aprovação para o merge,
+com review obrigatório dos donos de código, e cria os labels `ready-for-agent`
+e `agent-failed`. Antes, troque o usuário em `.github/CODEOWNERS` pelo dono do
+repositório. Em repositório **privado**, proteção de branch exige plano GitHub
+Pro ou Team; no Free, ela só existe em repositórios públicos.
 
 ### 3.5 Rodar `/setup-matt-pocock-skills` (uma vez, local)
 
@@ -185,42 +219,56 @@ Depois do setup da seção 3, cada feature segue este ciclo.
 
 ### Passo 1 — Abrir a issue (humano)
 
-Use o template **Feature** (`.github/ISSUE_TEMPLATE/feature.md`). Preencha as
-três seções:
+Use o template **Feature**, **Bug** ou **Chore** (`.github/ISSUE_TEMPLATE/`).
+Mantenha a issue pequena: uma fatia vertical que vire uma PR revisável em ~15
+minutos. Se passar de ~3 critérios de aceitação independentes, quebre em mais
+de uma issue. No template Feature, preencha:
 
 - **O que o usuário precisa fazer** — a jornada, em linguagem de domínio.
 - **O que não deve mudar** — restrições e anti-escopo. Esta seção é o que
   impede o agente de "melhorar" coisas adjacentes.
 - **Critérios de aceitação** — objetivos, checáveis.
 
-Issue vaga gera spec vago. O agente entrevista melhor quando a issue já chega
-estruturada.
+Issue vaga gera spec vago. No CI não há entrevista: tudo o que o agente sabe
+está na issue, no `CONTEXT.md`, nos ADRs e no código.
 
 ### Passo 2 — Aplicar o label `ready-for-agent` (humano)
 
-Isso dispara `opencode-spec.yml`. O agente roda `/grill-me` (ou
-`/grill-with-docs` se o `CONTEXT.md` já estiver maduro) seguido de `/to-spec`,
-e **comenta o spec na issue e para**. Ele não implementa nada — o prompt do
-workflow proíbe explicitamente.
+Isso dispara `opencode-spec.yml`. O agente roda `/to-spec` sobre a issue e
+**comenta o spec na issue e para**. Ele não implementa nada — o prompt do
+workflow proíbe explicitamente. Ambiguidades que ele não consegue resolver
+aparecem numa seção "Perguntas em aberto" do spec.
+
+As skills de entrevista (`/grill-me`, `/grill-with-docs`) não rodam no CI,
+porque lá não há ninguém para responder. Use-as localmente quando a feature
+exigir modelagem de domínio antes da issue.
 
 ### Passo 3 — Ler o spec e aprovar (humano)
 
-Leia o spec comentado. Se faltar algo, comente pedindo ajuste (uma nova rodada
-de spec acontece na mesma issue). Quando estiver certo, comente exatamente:
+Leia o spec comentado. Se faltar algo, edite a issue com a informação que
+faltava e **remova e reaplique o label `ready-for-agent`** para gerar um spec
+novo. Quando estiver certo, comente:
 
 ```
 /aprovar
 ```
 
-O gatilho do `opencode-implement.yml` exige tudo isso: comentário em **issue**
-(não em PR), na issue com o label `ready-for-agent`, contendo `/aprovar`.
+O gatilho do `opencode-implement.yml` exige tudo isto: comentário em **issue**
+(não em PR), na issue com o label `ready-for-agent`, **começando** com
+`/aprovar`, feito por um mantenedor (owner, member ou collaborator do repo).
+Comentários de outras pessoas são ignorados.
 
 ### Passo 4 — Implementação automática (agente)
 
 `opencode-implement.yml` roda `/to-tickets` sobre o spec aprovado (quebrando em
 fatias verticais tracer-bullet com dependências declaradas) e depois
-`/implement` em cada ticket, com TDD. Ao final abre uma PR com commits
-incrementais.
+`/implement` em cada ticket, com TDD (issues de bug começam por
+`/diagnosing-bugs`). Ao final abre uma PR com commits incrementais que fecha a
+issue.
+
+Se o job falhar ou estourar o tempo (90 min), ele comenta na issue com o link
+do log e aplica o label `agent-failed`. Para tentar de novo, comente `/aprovar`
+outra vez, ou assuma a branch do agente manualmente.
 
 ### Passo 5 — Review automático + CI (agente + CI puro)
 
@@ -228,14 +276,18 @@ Ao abrir a PR, dois workflows disparam em paralelo:
 
 - **`opencode-review.yml`** — `/code-review` com o modelo de review (sempre
   diferente do que implementou). Comenta problemas inline, checando
-  especialmente o uso de `contracts/` e `design-system/` contra o `CONTEXT.md`.
-  Se aprovar, comenta "lgtm". Se reprovar, há **uma única rodada** de fix
-  automático — o loop sem teto é proibido por desenho.
+  especialmente as regras do `AGENTS.md`. Termina com um resumo começando por
+  "lgtm" ou "changes requested". O review **não altera código**: correções são
+  feitas por um humano (direto na branch ou com uma sessão local do OpenCode).
+  Não existe loop automático de fix, por desenho. PRs em rascunho não são
+  revisadas até ficarem prontas.
 - **`ci.yml`** — build Docker, testes, lint, formatação e e2e. Zero IA.
 
 ### Passo 6 — Merge manual (humano, sempre)
 
-Merge automático **não existe** neste template, deliberadamente. A PR template
+Merge automático **não existe** neste template, deliberadamente. Com o
+`scripts/protect-main.sh` aplicado, o GitHub só libera o merge com o `ci` verde
+e uma aprovação. A PR template
 te lembra de checar: contrato documentado em `contracts/`? Componente visual
 usa `tokens.ts`? ADR atualizado se decisão arquitetural mudou?
 
@@ -267,8 +319,10 @@ para o agente de implementação produzir código incoerente entre sessões.
 4. **`CONTEXT.md` é memória viva.** Quando o domínio muda, atualize o
    `CONTEXT.md` na mesma PR. É ele que impede que a sessão 15 do agente
    contradiga a sessão 3.
-5. **Skills ficam em `.opencode/skills/`.** O skills CLI universal instala em
-   `.agents/skills/` — mova para `.opencode/skills/` ou o OpenCode não carrega.
+5. **Skills ficam em `.opencode/skills/`, no formato original.** Não edite nem
+   remova skills (ADR 0006); o mapa de qual skill usar em cada fase está no
+   `AGENTS.md`. O skills CLI universal instala em `.agents/skills/` — mova para
+   `.opencode/skills/` ou o OpenCode não carrega.
 6. **Mudança de schema Prisma nasce com migration.** `prisma migrate` roda
    **do host** (nunca via `docker compose run` — o container é efêmero e a
    migration se perde), e o client se regenera no install.
@@ -288,7 +342,7 @@ permanente; os demais estão **corrigidos** e ficam aqui como histórico.
 | 3 | 🟡 | `npm test` do backend rodava só e2e (spec unitário órfão) | ✅ **Corrigido** — `test` = unit + e2e; `test:unit`/`test:e2e` explícitos |
 | 4 | 🟡 | `@types/react` 18.x com React 19.x | ✅ **Corrigido** — tipos ^19 nos dois lados |
 | 5 | 🟡 | Action `sst/opencode/github@latest` não pinada | ✅ **Corrigido** — pinada em `@v1.18.32` (repo migrou `sst` → `anomalyco`; `@latest` nem era ref confiável) |
-| 6 | 🟡 | `/aprovar` disparava em qualquer comentário do repo | ✅ **Corrigido** — guarda: comentário em issue + label `ready-for-agent` |
+| 6 | 🔴 | `/aprovar` disparava em qualquer comentário, de qualquer pessoa, com o texto em qualquer posição | ✅ **Corrigido** — comentário em issue + label `ready-for-agent` + começa com `/aprovar` + autor owner/member/collaborator |
 | 7 | 🟡 | `.opencode/.gitignore` ignorava `package.json` versionado | ✅ **Corrigido** — vestígios do skills CLI removidos; ignore só `node_modules` |
 | 8 | 🟡 | `npm run lint` no backend falhava (eslint não instalado) | ✅ **Corrigido** — ESLint flat config nos dois apps (`eslint-config-next` + `typescript-eslint` + `eslint-config-prettier`); CI roda lint |
 | 9 | 🟡 | `scripts/new-project.sh` com `TEMPLATE_REPO` placeholder | ✅ **Corrigido** — via env `TEMPLATE_REPO`, com erro claro; script também roda smoke |
@@ -298,6 +352,11 @@ permanente; os demais estão **corrigidos** e ficam aqui como histórico.
 | 13 | 🟡 | Review não disparava em `reopened` | ✅ **Corrigido** |
 | 14 | 🟡 | Sem ORM apesar das skills Prisma (todo projeto repetiria a decisão) | ✅ **Corrigido** — Prisma 7 mínimo sem runtime morto (ADR 0005) |
 | 15 | 🟡 | Dockerfile frontend multi-stage não tem toolchain no runner | ✅ **Corrigido** — serviço `frontend-dev` (target `builder`) para testes/lint/format |
+| 18 | 🔴 | Workflows de agente sem credencial do provedor nem `id-token` | ✅ **Corrigido** — Secret `OPENCODE_API_KEY` + `id-token: write` nos 3 workflows (§3.4) |
+| 19 | 🔴 | Fase de spec rodava `/grill-me` (entrevista) sem humano para responder | ✅ **Corrigido** — spec usa só `/to-spec`; dúvidas viram "Perguntas em aberto" |
+| 20 | 🟡 | Prompt de review prometia uma "rodada de fix automática" inexistente | ✅ **Corrigido** — review só comenta; correção é humana |
+| 21 | 🟡 | Jobs de agente sem timeout, sem concurrency e falhando em silêncio | ✅ **Corrigido** — `timeout-minutes`, `concurrency` por issue/PR e aviso na issue com label `agent-failed` |
+| 22 | 🟡 | Merge possível sem CI verde | ✅ **Corrigido** — `scripts/protect-main.sh` + `CODEOWNERS` |
 | 16 | 🟗 | `prisma migrate` via `docker compose run` perde as migrations (container efêmero) | 🟗 **Conhecimento fixo** — migrate sempre do host (README §Persistência) |
 | 17 | 🟗 | Repositório do template sem histórico (`TEMPLATE_REPO` aponta para fork com history) | 🟗 **Conhecimento fixo** — `new-project.sh` clona e reseta o `.git` de propósito |
 
@@ -333,12 +392,16 @@ agora do que depois de replicado em outros projetos.
 | Sintoma | Causa provável | Ação |
 |---|---|---|
 | Workflow de spec falha logo na primeira issue | `/setup-matt-pocock-skills` não rodou (faltam `docs/agents/*.md`) | Rode o passo 3.5 e faça push |
-| Workflow roda mas o modelo é inválido/vazio | Variables `MODEL_*` não configuradas | Passo 3.4 |
+| Workflow roda mas o modelo é inválido/vazio | Variables `MODEL_*` não configuradas | Passo 3.4c |
+| Workflow de agente falha com erro de autenticação | Secret do provedor ausente ou App do OpenCode não instalado | Passo 3.4a e 3.4b |
+| Agente abre a PR, mas `ci` e `opencode-review` não rodam | PR criada com `GITHUB_TOKEN` (o GitHub não dispara workflows nesse caso) | Confirme a instalação do App do OpenCode (3.4a); como paliativo, feche e reabra a PR manualmente |
+| `/aprovar` comentado e nada acontece | Comentário não começa com `/aprovar`, autor não é mantenedor ou a issue não tem `ready-for-agent` | Ajuste e comente de novo |
+| Issue com label `agent-failed` | Execução de agente falhou ou estourou o tempo | Abra o link do log no comentário, corrija a causa e repita o passo |
 | `Can't resolve 'design-system'` no dev local | Pacote local linkado em vez de copiado | Apague `node_modules/design-system` e reinstale com `npm install --install-links` |
 | `contracts` não resolve após clone limpo | install local sem `--install-links` antigo | Reinstale os apps com `npm install --install-links` (o `prepare` recompila) |
 | Migration criada sumiu | `prisma migrate` rodou via `docker compose run` (container efêmero) | Rode do host (`cd backend && npm run prisma:migrate`) e reaplique |
 | `jest: not found` no `docker compose run frontend` | `frontend` é o runner slim sem toolchain | Use `frontend-dev` para comandos de dev |
-| Review nunca acontece na PR | PR foi reaberta antes da correção do trigger | Reabra a PR (o trigger cobre `reopened`) |
+| Review nunca acontece na PR | PR em rascunho, ou aberta antes da correção do trigger | Marque como pronta para review ou reabra a PR |
 | Formatação diverge entre sessões de modelos diferentes | "Sotaque" de formatação de cada modelo | `npm run format` antes do push; lint+format no CI garantem o piso |
 
 ---

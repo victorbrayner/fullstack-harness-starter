@@ -1,6 +1,7 @@
 # fullstack-harness-starter
 
-Boilerplate Next.js + NestJS + PostgreSQL para testar harness/modelo com agentes.
+Casca inicial Next.js + NestJS + PostgreSQL para projetos de pequena e média
+escala desenvolvidos com agentes de IA no fluxo **issue-to-PR**.
 
 ## Stack
 
@@ -14,10 +15,12 @@ Boilerplate Next.js + NestJS + PostgreSQL para testar harness/modelo com agentes
 1. Clone o repositório e copie `.env.example` para `.env`
 2. Rode `docker compose up` — frontend (3000), backend (8000) e db (5432
    exposto ao host para migrations/tooling do Prisma) sobem com healthchecks
-3. Configure as Variables `MODEL_*` no GitHub (seção "Roteamento de modelos")
-4. Rode `/setup-matt-pocock-skills` no OpenCode (cria `docs/agents/`)
-5. Rode `/grill-me` para preencher o `CONTEXT.md`
-6. Abra a primeira issue e aplique o label `ready-for-agent`
+3. Instale o GitHub App do OpenCode no repositório, configure o Secret
+   `OPENCODE_API_KEY` e as Variables `MODEL_*` (USAGE_GUIDE §3.4)
+4. Rode `bash scripts/protect-main.sh` (CI obrigatório + aprovação na `main`,
+   labels do fluxo) e ajuste o dono em `.github/CODEOWNERS`
+5. Rode `/setup-matt-pocock-skills` no OpenCode (cria `docs/agents/`)
+6. Rode `/grill-me` localmente para preencher o `CONTEXT.md`
 7. Valide o circuito completo com a feature trivial (USAGE_GUIDE §7)
 
 O guia completo de uso do workflow é o `USAGE_GUIDE.md`.
@@ -66,40 +69,45 @@ e2e) em push para `main` e em toda PR.
 - `backend/` — NestJS (Prisma em `backend/prisma/`; client gerado em `backend/src/generated/`)
 - `contracts/` — schemas compartilhados (Zod), pacote local sempre compilado via `prepare`
 - `design-system/` — tokens e componentes visuais, pacote local consumido via `transpilePackages`
-- `e2e/` — testes end-to-end com Playwright
+- `e2e/` — imagem Docker do Playwright (os testes ficam em `frontend/e2e/`)
+- `AGENTS.md` — regras para agentes e mapa de skills por fase
 - `.github/workflows/` — workflows do OpenCode e CI
 - `.opencode/skills/` — skills carregadas pelo OpenCode (processo e stack)
 - `docs/adr/` — decisões arquiteturais
 - `docs/harness-log.md` — registro de custo/sucesso por PR
-- `scripts/` — utilitários (ex: bootstrap de novo projeto)
+- `scripts/` — utilitários (bootstrap de projeto novo, proteção da `main`)
 - `USAGE_GUIDE.md` — guia completo de uso do workflow
 
 ## Workflow de agentes
 
 O ciclo de uma feature: issue + label `ready-for-agent` → spec automático que
 comenta na issue e **para** → `/aprovar` (humano) → implementação com TDD que
-abre PR → review automático de modelo diferente + CI → **merge manual**. O
+abre PR → review automático de modelo diferente + CI → **merge manual**. Só
+mantenedores (owner, member ou collaborator) conseguem disparar o `/aprovar`, e
+falhas de agente são avisadas na própria issue com o label `agent-failed`. O
 passo a passo detalhado, o setup de projeto novo e o troubleshooting estão no
 `USAGE_GUIDE.md`.
 
-Regras que o review cobra: mudança de shape começa em `contracts/`; nada
-visual fora de `design-system/`; decisão arquitetural vira ADR em `docs/adr/`;
-`CONTEXT.md` atualizado quando o domínio muda.
+As regras que o review cobra estão no `AGENTS.md`: mudança de shape começa em
+`contracts/`; nada visual fora de `design-system/`; decisão arquitetural vira
+ADR em `docs/adr/`; `CONTEXT.md` atualizado quando o domínio muda.
 
 ## Skills instaladas
 
-As skills vivem em `.opencode/skills/` e são carregadas pelo OpenCode. O conjunto
-mínimo foi escolhido para cobrir o fluxo de trabalho com agentes e as stacks do
-boilerplate sem inflar o contexto.
+As skills vivem em `.opencode/skills/` e são carregadas pelo OpenCode. O pacote
+completo (40 skills, fontes em `skills-lock.json`) é mantido no formato
+original, sem edições locais (ADR 0006). Quais skills cada fase usa está no
+mapa do `AGENTS.md` e nos prompts dos workflows.
 
-### Processo (Matt Pocock)
+### Fluxo issue-to-PR (Matt Pocock)
 
-- `grill-with-docs` — entrevista e modelagem de domínio com ADRs
-- `to-spec` — transformar conversa em spec
-- `to-tickets` — quebrar spec em tickets
+- `to-spec` — transformar a issue em spec (fase de spec)
+- `to-tickets` — quebrar o spec em fatias verticais
 - `implement` — executar tickets com disciplina
 - `tdd` — red-green-refactor
-- `code-review` — review de qualidade
+- `diagnosing-bugs` — reproduzir e isolar bugs antes de corrigir
+- `code-review` — review de qualidade (fase de review)
+- `grill-me` / `grill-with-docs` — entrevista de domínio, **só em sessões locais**
 
 ### Stack técnica
 
@@ -123,7 +131,7 @@ que o OpenCode Go reprecificar.
 
 | Variável | Função | Lógica de escolha | Reavaliar quando |
 |---|---|---|---|
-| `MODEL_SPEC` | `/grill-me`, `/grill-with-docs`, `/to-spec` | Modelo mais forte disponível para entrevista e especificação | Sempre que o Go reprecificar |
+| `MODEL_SPEC` | `/to-spec` | Modelo mais forte disponível para especificação | Sempre que o Go reprecificar |
 | `MODEL_IMPLEMENT` | `/to-tickets`, `/implement`, `/tdd` | Modelo com melhor equilíbrio entre coding e volume de saída | Se o workhorse atual subir muito de preço |
 | `MODEL_REVIEW` | `/code-review` | Modelo diferente do implement, especialista em tool-use/diff | Raramente muda |
 
@@ -158,5 +166,6 @@ que precisar de banco. Para criar o primeiro model:
 - [ ] `CONTEXT.md` foi preenchido via `/grill-me`
 - [ ] `/setup-matt-pocock-skills` foi executado
 - [ ] Skills técnicas de Next.js, NestJS e Prisma estão em `.opencode/skills/`
-- [ ] Variables `MODEL_*` configuradas no GitHub (roteamento dos workflows)
+- [ ] GitHub App do OpenCode instalado, Secret `OPENCODE_API_KEY` e Variables `MODEL_*` configurados
+- [ ] `scripts/protect-main.sh` executado e `.github/CODEOWNERS` com o dono correto
 - [ ] Circuito GitHub validado com a feature trivial (USAGE_GUIDE §7)
