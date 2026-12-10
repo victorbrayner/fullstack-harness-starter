@@ -345,7 +345,7 @@ permanente; os demais estão **corrigidos** e ficam aqui como histórico.
 | 2 | 🔴 | `contracts/dist` gitignored mas era o entrypoint (clone limpo quebrava) | ✅ **Corrigido** — `prepare` auto-suficiente valida install limpo (ADR 0004) |
 | 3 | 🟡 | `npm test` do backend rodava só e2e (spec unitário órfão) | ✅ **Corrigido** — `test` = unit + e2e; `test:unit`/`test:e2e` explícitos |
 | 4 | 🟡 | `@types/react` 18.x com React 19.x | ✅ **Corrigido** — tipos ^19 nos dois lados |
-| 5 | 🟡 | Action `sst/opencode/github@latest` não pinada | ✅ **Corrigido** — pinada em `@v1.18.32` (repo migrou `sst` → `anomalyco`; `@latest` nem era ref confiável) |
+| 5 | 🟡 | Action `sst/opencode/github@latest` não pinada | ✅ **Corrigido** — a action foi removida no OpenCode 2.x; os workflows usam `.github/actions/opencode`, que instala o CLI `opencode-ai` numa versão 1.x fixa (troca manual) |
 | 6 | 🔴 | `/aprovar` disparava em qualquer comentário, de qualquer pessoa, com o texto em qualquer posição | ✅ **Corrigido** — comentário em issue + label `ready-for-agent` + começa com `/aprovar` + autor owner/member/collaborator |
 | 7 | 🟡 | `.opencode/.gitignore` ignorava `package.json` versionado | ✅ **Corrigido** — vestígios do skills CLI removidos; ignore só `node_modules` |
 | 8 | 🟡 | `npm run lint` no backend falhava (eslint não instalado) | ✅ **Corrigido** — ESLint flat config nos dois apps (`eslint-config-next` + `typescript-eslint` + `eslint-config-prettier`); CI roda lint |
