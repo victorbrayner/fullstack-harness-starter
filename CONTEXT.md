@@ -31,9 +31,12 @@ sem justificar em ADR.
 - Lint: ESLint (erros) + Prettier (estilo), com `eslint-config-prettier`
   eliminando conflitos entre os dois, nos dois apps.
 - TypeScript strict ativo em `frontend/` e `backend/`.
-- Persistência: Prisma + PostgreSQL como stack fixa; o wiring runtime
-  (PrismaModule/PrismaService) nasce no primeiro recurso que precisar de
-  banco (ADR 0005).
+- Persistência: Prisma + PostgreSQL como stack fixa, com `PrismaModule` global
+  já ligado e migrations aplicadas pelo serviço `migrate` do compose (ADRs 0005 e 0008).
+- Recurso de exemplo `notes` é o padrão de referência (contrato, validação com
+  Zod, Prisma, cliente de API, server action, testes). Apagar quando houver
+  recurso real (ADR 0008).
+- Configuração do backend validada com Zod no boot (`backend/src/config/env.ts`).
 
 ## Fora de escopo (por agora)
 - [preenchido durante o projeto]
