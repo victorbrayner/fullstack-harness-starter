@@ -30,7 +30,10 @@ sem justificar em ADR.
   (nunca versionado) pelo pipeline do Turborepo (ADR 0007, substitui o 0004).
 - Lint: ESLint (erros) + Prettier (estilo), com `eslint-config-prettier`
   eliminando conflitos entre os dois, nos dois apps.
-- TypeScript strict ativo em `frontend/` e `backend/`.
+- TypeScript strict ativo em todos os pacotes.
+- Regras de fronteira do `AGENTS.md` verificadas pelo ESLint; pre-commit formata
+  com Prettier; CI em jobs paralelos (`checks`, `api-e2e`, `e2e`) agregados no
+  check `test` (ADR 0009).
 - Persistência: Prisma + PostgreSQL como stack fixa, com `PrismaModule` global
   já ligado e migrations aplicadas pelo serviço `migrate` do compose (ADRs 0005 e 0008).
 - Recurso de exemplo `notes` é o padrão de referência (contrato, validação com

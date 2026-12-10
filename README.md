@@ -95,8 +95,26 @@ docker compose run --rm backend-dev pnpm run format:check
 docker compose --profile e2e run --rm e2e
 ```
 
-O `ci.yml` roda a mesma suíte (build Docker + typecheck + testes + lint +
-formatação + e2e) em push para `main` e em toda PR.
+### CI e portões de qualidade
+
+O `ci.yml` roda em push para `main` e em toda PR, com três jobs em paralelo e
+cache (pnpm, Turborepo e camadas Docker):
+
+| Job | O que roda |
+|---|---|
+| `checks` | `typecheck`, `lint`, `test` e `format:check` dos 5 pacotes |
+| `api-e2e` | migrations + e2e de API do backend contra um Postgres de serviço |
+| `e2e` | build das imagens de produção + Playwright contra a stack completa |
+| `test` | agrega os três; é o check exigido pela proteção da `main` |
+
+Outros portões:
+
+- **Pre-commit** (husky + lint-staged): formata os arquivos staged com o
+  Prettier de cada pacote. Instalado pelo `pnpm install`.
+- **Fronteiras no ESLint** (ADR 0009): regras do `AGENTS.md` que quebram o
+  `pnpm lint` (configuração só via `EnvSchema`, Prisma só via `PrismaService`,
+  `fetch` só no cliente de API, sem estilo inline no frontend etc.).
+- **Actions fixadas por SHA**, atualizadas pelo Dependabot.
 
 ## Estrutura
 
