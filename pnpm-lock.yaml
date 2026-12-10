@@ -289,21 +289,84 @@ importers:
         specifier: ^3.23.8
         version: 3.25.76
     devDependencies:
+      '@eslint/js':
+        specifier: ^9.39.5
+        version: 9.39.5
+      '@types/jest':
+        specifier: ^29.5.12
+        version: 29.5.14
+      eslint:
+        specifier: ^9.39.5
+        version: 9.39.5(jiti@2.7.0)(supports-color@8.1.1)
+      eslint-config-prettier:
+        specifier: ^10.1.8
+        version: 10.2.0(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))
+      jest:
+        specifier: ^29.7.0
+        version: 29.7.0(@types/node@24.19.4)(supports-color@8.1.1)(ts-node@10.9.2(@types/node@24.19.4)(typescript@5.9.3))
+      prettier:
+        specifier: ^3.3.3
+        version: 3.10.2
+      ts-jest:
+        specifier: ^29.2.0
+        version: 29.4.15(@babel/core@7.29.17(supports-color@8.1.1))(@jest/transform@29.7.0(supports-color@8.1.1))(@jest/types@29.6.3)(babel-jest@29.7.0(@babel/core@7.29.17(supports-color@8.1.1))(supports-color@8.1.1))(jest-util@29.7.0)(jest@29.7.0(@types/node@24.19.4)(supports-color@8.1.1)(ts-node@10.9.2(@types/node@24.19.4)(typescript@5.9.3)))(typescript@5.9.3)
       typescript:
         specifier: ^5.5.3
         version: 5.9.3
+      typescript-eslint:
+        specifier: ^8.70.1
+        version: 8.75.0(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(supports-color@8.1.1)(typescript@5.9.3)
 
   design-system:
     devDependencies:
+      '@eslint/js':
+        specifier: ^9.39.5
+        version: 9.39.5
+      '@testing-library/jest-dom':
+        specifier: ^6.4.6
+        version: 6.9.1
+      '@testing-library/react':
+        specifier: ^16.0.0
+        version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@types/jest':
+        specifier: ^29.5.12
+        version: 29.5.14
       '@types/react':
         specifier: ^19.2.8
         version: 19.3.3
+      '@types/react-dom':
+        specifier: ^19.3.0
+        version: 19.3.0(@types/react@19.3.3)
+      eslint:
+        specifier: ^9.39.5
+        version: 9.39.5(jiti@2.7.0)(supports-color@8.1.1)
+      eslint-config-prettier:
+        specifier: ^10.1.8
+        version: 10.2.0(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))
+      jest:
+        specifier: ^29.7.0
+        version: 29.7.0(@types/node@24.19.4)(supports-color@8.1.1)(ts-node@10.9.2(@types/node@24.19.4)(typescript@5.9.3))
+      jest-environment-jsdom:
+        specifier: ^29.7.0
+        version: 29.7.0(supports-color@8.1.1)
+      prettier:
+        specifier: ^3.3.3
+        version: 3.10.2
       react:
         specifier: ^19.2.8
         version: 19.3.1
+      react-dom:
+        specifier: ^19.2.8
+        version: 19.3.1(react@19.3.1)
+      ts-jest:
+        specifier: ^29.2.0
+        version: 29.4.15(@babel/core@7.29.17(supports-color@8.1.1))(@jest/transform@29.7.0(supports-color@8.1.1))(@jest/types@29.6.3)(babel-jest@29.7.0(@babel/core@7.29.17(supports-color@8.1.1))(supports-color@8.1.1))(jest-util@29.7.0)(jest@29.7.0(@types/node@24.19.4)(supports-color@8.1.1)(ts-node@10.9.2(@types/node@24.19.4)(typescript@5.9.3)))(typescript@5.9.3)
       typescript:
         specifier: ^5.5.3
         version: 5.9.3
+      typescript-eslint:
+        specifier: ^8.70.1
+        version: 8.75.0(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(supports-color@8.1.1)(typescript@5.9.3)
 
   frontend:
     dependencies:
