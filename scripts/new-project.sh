@@ -35,7 +35,8 @@ docker compose up -d --wait
 
 echo "→ Rodando smoke tests..."
 docker compose run --rm frontend-dev pnpm test
-docker compose run --rm backend pnpm test
+docker compose run --rm backend-dev pnpm test
+docker compose run --rm backend-dev pnpm run test:e2e
 
 echo ""
 echo "Projeto '$PROJECT_NAME' criado, ambiente de pé e smoke tests verdes."
