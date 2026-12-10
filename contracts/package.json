@@ -13,7 +13,8 @@
   },
   "scripts": {
     "build": "tsc",
-    "prepare": "npm install --ignore-scripts --no-audit --no-fund && tsc"
+    "dev": "tsc --watch --preserveWatchOutput",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "zod": "^3.23.8"
