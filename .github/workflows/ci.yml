@@ -15,10 +15,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker compose build
-      - run: docker compose run --rm frontend-dev npm run lint
-      - run: docker compose run --rm backend npm run lint
-      - run: docker compose run --rm frontend-dev npm test
-      - run: docker compose run --rm backend npm test
-      - run: docker compose run --rm frontend-dev npm run format:check
-      - run: docker compose run --rm backend npm run format:check
+      - run: docker compose run --rm frontend-dev pnpm run lint
+      - run: docker compose run --rm backend pnpm run lint
+      - run: docker compose run --rm frontend-dev pnpm run typecheck
+      - run: docker compose run --rm backend pnpm run typecheck
+      - run: docker compose run --rm frontend-dev pnpm test
+      - run: docker compose run --rm backend pnpm test
+      - run: docker compose run --rm frontend-dev pnpm run format:check
+      - run: docker compose run --rm backend pnpm run format:check
       - run: docker compose --profile e2e run --rm e2e
