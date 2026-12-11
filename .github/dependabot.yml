@@ -28,6 +28,12 @@ updates:
       # migrar os testes do backend e é feito à mão.
       - dependency-name: '@nestjs/*'
         update-types: [version-update:semver-major]
+      # O major do ESLint espera os plugins do eslint-config-next declararem
+      # suporte; eslint e @eslint/js sobem juntos, à mão.
+      - dependency-name: 'eslint'
+        update-types: [version-update:semver-major]
+      - dependency-name: '@eslint/js'
+        update-types: [version-update:semver-major]
       # Casado com a imagem de e2e/Dockerfile; troca manual das duas juntas.
       - dependency-name: '@playwright/test'
 
