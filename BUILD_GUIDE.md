@@ -45,7 +45,7 @@ fullstack-harness-starter/
 │   ├── ISSUE_TEMPLATE/
 │   │   └── feature.md
 │   └── pull_request_template.md
-├── .opencode/
+├── .claude/
 │   └── skills/                   # skills do Matt Pocock instaladas aqui
 ├── docker-compose.yml
 ├── .env.example
@@ -198,7 +198,7 @@ export const tokens = {
 npx skills@latest add mattpocock/skills
 ```
 
-No template, **instale mas não rode o setup**. O estado correto do boilerplate é: skills presentes em `.opencode/skills/`, mas `CONTEXT.md` ainda com slots vazios e `/setup-matt-pocock-skills` não executado. Isso preserva a decisão que já validamos: todo projeto novo clonado do template começa pelo `/grill-me`, não pelo `/grill-with-docs` — a infraestrutura de ADR/CONTEXT.md só se justifica a partir da 2ª-3ª feature, quando o atrito de repetir contexto aparecer de verdade.
+No template, **instale mas não rode o setup**. O estado correto do boilerplate é: skills presentes em `.claude/skills/`, mas `CONTEXT.md` ainda com slots vazios e `/setup-matt-pocock-skills` não executado. Isso preserva a decisão que já validamos: todo projeto novo clonado do template começa pelo `/grill-me`, não pelo `/grill-with-docs` — a infraestrutura de ADR/CONTEXT.md só se justifica a partir da 2ª-3ª feature, quando o atrito de repetir contexto aparecer de verdade.
 
 Documente essa ordem no próprio README do template (seção 10, item de checklist).
 

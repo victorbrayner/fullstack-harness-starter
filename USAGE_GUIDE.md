@@ -323,10 +323,10 @@ para o agente de implementação produzir código incoerente entre sessões.
 4. **`CONTEXT.md` é memória viva.** Quando o domínio muda, atualize o
    `CONTEXT.md` na mesma PR. É ele que impede que a sessão 15 do agente
    contradiga a sessão 3.
-5. **Skills ficam em `.opencode/skills/`, no formato original.** Não edite nem
+5. **Skills ficam em `.claude/skills/`, no formato original.** Não edite nem
    remova skills (ADR 0006); o mapa de qual skill usar em cada fase está no
    `AGENTS.md`. O skills CLI universal instala em `.agents/skills/` — mova para
-   `.opencode/skills/` ou o OpenCode não carrega.
+   `.claude/skills/` ou as ferramentas podem não carregar.
 6. **Mudança de schema Prisma nasce com migration.** `pnpm db:migrate` roda
    **do host** (nunca via `docker compose run` — o container é efêmero e a
    migration se perde), e o client se regenera no install.
