@@ -91,7 +91,7 @@ docker compose run --rm backend-dev pnpm run format:check
 
 ## Skills por fase
 
-As skills em `.opencode/skills/` são mantidas no formato original (ADR 0006).
+As skills em `.claude/skills/` são mantidas no formato original (ADR 0006).
 Nem todas servem para o fluxo automatizado; use este mapa.
 
 | Fase | Skills |

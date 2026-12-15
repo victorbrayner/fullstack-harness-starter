@@ -126,7 +126,7 @@ Outros portões:
 - `e2e/` — imagem Docker do Playwright (os testes ficam em `frontend/e2e/`)
 - `AGENTS.md` — regras para agentes e mapa de skills por fase
 - `.github/workflows/` — workflows do OpenCode e CI
-- `.opencode/skills/` — skills carregadas pelo OpenCode (processo e stack)
+- `.claude/skills/` — skills do OpenCode e do Claude Code (processo e stack)
 - `docs/adr/` — decisões arquiteturais
 - `docs/harness-log.md` — registro de custo/sucesso por PR
 - `scripts/` — utilitários (bootstrap de projeto novo, proteção da `main`)
@@ -149,7 +149,7 @@ ADR em `docs/adr/`; `CONTEXT.md` atualizado quando o domínio muda.
 
 ## Skills instaladas
 
-As skills vivem em `.opencode/skills/` e são carregadas pelo OpenCode. O pacote
+As skills vivem em `.claude/skills/` e são carregadas pelo OpenCode e pelo Claude Code. O pacote
 completo (40 skills, fontes em `skills-lock.json`) é mantido no formato
 original, sem edições locais (ADR 0006). Quais skills cada fase usa está no
 mapa do `AGENTS.md` e nos prompts dos workflows.
@@ -172,9 +172,9 @@ mapa do `AGENTS.md` e nos prompts dos workflows.
 - `prisma-database-setup` — configuração Prisma com PostgreSQL (oficial Prisma)
 - `prisma-client-api` — queries, CRUD e transações com Prisma Client (oficial Prisma)
 
-Para instalar/atualizar, use `npx skills@latest add <source>`. Como o OpenCode lê
-skills de `.opencode/skills/`, skills instaladas em `.agents/skills/` pelo CLI
-universal devem ser movidas manualmente para `.opencode/skills/`.
+Para instalar/atualizar, use `npx skills@latest add <source>`. Como as skills vivem em
+`.claude/skills/` (ADR 0011), skills instaladas em `.agents/skills/` pelo CLI
+universal devem ser movidas manualmente para `.claude/skills/`.
 
 ## Roteamento de modelos
 
@@ -261,7 +261,7 @@ Migrations precisam ser compatíveis com a versão anterior do backend
 - [ ] Teste E2E passa (`docker compose --profile e2e run --rm e2e`)
 - [ ] `CONTEXT.md` foi preenchido via `/grill-me`
 - [ ] `/setup-matt-pocock-skills` foi executado
-- [ ] Skills técnicas de Next.js, NestJS e Prisma estão em `.opencode/skills/`
+- [ ] Skills técnicas de Next.js, NestJS e Prisma estão em `.claude/skills/`
 - [ ] GitHub App do OpenCode instalado, Secret `OPENCODE_API_KEY` e Variables `MODEL_*` configurados
 - [ ] `scripts/protect-main.sh` executado e `.github/CODEOWNERS` com o dono correto
 - [ ] Circuito GitHub validado com a feature trivial (USAGE_GUIDE §7)

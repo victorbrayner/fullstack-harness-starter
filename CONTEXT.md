@@ -23,7 +23,7 @@ sem justificar em ADR.
   - Next.js / React: `vercel-react-best-practices`, `vercel-composition-patterns`
   - NestJS: `nestjs-best-practices`
   - Prisma: `prisma-database-setup`, `prisma-client-api`
-- Skills ficam em `.opencode/skills/` para serem carregadas pelo OpenCode.
+- Skills ficam em `.claude/skills/`, lidas pelo OpenCode e pelo Claude Code (ADR 0011).
 - Roteamento de modelos vive nos workflows do GitHub (GitHub Actions Variables);
   sem roteamento local por skill (ADR 0003).
 - Monorepo com pnpm workspaces + Turborepo; `contracts/` compilado para `dist/`
